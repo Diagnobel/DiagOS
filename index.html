@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>DiagOS</title>
+<link rel="icon" href="logo.jpg">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--g:#2DB56E;--gd:#0E9444;--gray:#6D6E71;--txt:#414042;--ice:#E4F3EC;--empty:#ECEDEE;--line:#D9DBDC}
+*{box-sizing:border-box}body{margin:0;background:#fff;color:var(--txt);font:15px Nunito,Arial,sans-serif}
+header{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:3px solid var(--g);flex-wrap:wrap}
+header img{height:56px}.sp{flex:1}.pill{font-size:12px;padding:3px 10px;border-radius:99px;background:var(--ice);color:var(--gd);font-weight:800}
+.pill.off{background:#FDECC8;color:#8a5a00}
+nav{display:flex;gap:4px;padding:0 12px;border-bottom:1px solid var(--line);overflow-x:auto}
+nav button{border:0;background:none;padding:12px 14px;font:800 14px Nunito;color:var(--gray);cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap}
+nav button.on{color:var(--gd);border-color:var(--gd)}
+main{max-width:980px;margin:0 auto;padding:18px 14px 60px}
+h2{color:var(--gd);margin:6px 0 14px}.card{border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+label{display:block;font-size:12px;font-weight:800;color:var(--gray);margin-bottom:4px}
+.fld{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--empty);font:inherit;color:var(--txt)}
+.fld.f{background:var(--ice);border-color:#B9DFCB}.fld:focus{outline:2px solid var(--g)}
+.btn{border:0;border-radius:8px;padding:10px 18px;font:800 14px Nunito;cursor:pointer;background:var(--g);color:#fff}
+.btn:hover{background:var(--gd)}.btn.sec{background:#fff;color:var(--gd);border:2px solid var(--g)}.btn.big{padding:16px 22px;font-size:16px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+table{width:100%;border-collapse:collapse;font-size:14px}th{background:var(--gd);color:#fff;text-align:left;padding:8px}
+td{padding:8px;border-bottom:1px solid var(--line)}tr.cl{cursor:pointer}tr.cl:hover td{background:var(--ice)}.tw{overflow-x:auto}
+.sub{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}.sub button{border:2px solid var(--g);background:#fff;color:var(--gd);border-radius:99px;padding:6px 16px;font:800 13px Nunito;cursor:pointer}
+.sub button.on{background:var(--g);color:#fff}.hide{display:none}.soon{color:var(--gray);font-style:italic}
+#login{max-width:360px;margin:50px auto}#login img{display:block;width:60%;max-width:220px;margin:0 auto 18px}#msg{color:#b3261e;min-height:20px;font-weight:600}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--gd);color:#fff;padding:10px 18px;border-radius:99px;display:none;font-weight:800}
+</style></head><body>
+
+<section id="login" class="card">
+  <img src="logo.jpg" alt="DiagOS">
+  <div id="urlbox" class="hide"><label>URL da API (Apps Script)</label><input class="fld" id="api" placeholder=" "><br><br></div>
+  <label>Login</label><input class="fld" id="lg" placeholder=" " autocomplete="username"><br><br>
+  <label>Senha</label><input class="fld" id="pw" type="password" placeholder=" " autocomplete="current-password"><br>
+  <p id="msg"></p><button class="btn" style="width:100%" onclick="entrar()">Entrar</button>
+</section>
+
+<div id="app" class="hide">
+<header><img src="logo.jpg" alt="DiagOS"><span class="sp"></span><span id="pill" class="pill">Online</span><span id="quem"></span><button class="btn sec" onclick="sair()">Sair</button></header>
+<nav id="nav"></nav><main id="main"></main></div>
+<div id="toast"></div>
+
+<script>
+const $=s=>document.querySelector(s), LS=localStorage;
+const S={api:LS.dg_api||'',token:LS.dg_tok||'',user:JSON.parse(LS.dg_user||'null'),aba:'home',sub:'Clientes',edit:null};
+const SC={ // esquemas dos cadastros
+ Clientes:{t:'Clientes',k:'ID_Cliente',cols:['ID_Cliente','Nome','Cidade','Fone'],f:[['Nome'],['Cidade'],['Endereco'],['Fone','tel'],['Contato_Padrao','text','Contato'],['Email','email']]},
+ Equipamentos:{t:'Analisadores, Equipamentos e Instrumentos',k:'ID_Equipamento',cols:['ID_Equipamento','Instrumento','Categoria','Serial'],f:[['ID_Cliente','sel:Clientes','Cliente'],['Instrumento'],['Categoria','opt:Analisador,Equipamento,Instrumento'],['Fabricante'],['Serial'],['Setor'],['Data_Instalacao','date','Instalação']]},
+ Pecas_Servicos:{t:'Peças e Serviços',k:'ID_Catalogo',cols:['ID_Catalogo','Descricao','Tipo','Valor_Padrao'],f:[['Descricao','text','Descrição'],['Tipo','opt:Peça,Serviço'],['Codigo','text','Código'],['Unidade','opt:un,h,kit,serviço'],['Valor_Padrao','number','Valor padrão (R$)'],['Ativo','opt:Sim,Não']]}
+};
+const ABAS=[['home','Home'],['os','Ordens de Serviço'],['cad','Cadastro'],['ext','Extrato Pessoal'],['adm','Administração']];
+const cache=e=>JSON.parse(LS['dc_'+e]||'[]'), fila=()=>JSON.parse(LS.dq||'[]');
+const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2600)};
+
+async function api(action,d={}){
+  const r=await fetch(S.api,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action,token:S.token,...d})});
+  const j=await r.json(); if(!j.ok){const x=new Error(j.erro);x.api=1;throw x} return j;
+}
+async function entrar(){
+  try{
+    if(!S.api){S.api=$('#api').value.trim();if(!S.api)throw new Error('Informe a URL da API')}
+    const j=await api('login',{login:$('#lg').value,senha:$('#pw').value});
+    LS.dg_api=S.api;LS.dg_tok=S.token=j.token;LS.dg_user=JSON.stringify(S.user=j.usuario);LS.dg_emp=JSON.stringify(j.empresas);
+    iniciar();
+  }catch(e){$('#msg').textContent=navigator.onLine?e.message:'Primeiro login exige internet.'}
+}
+function sair(){['dg_tok','dg_user'].forEach(k=>LS.removeItem(k));Object.keys(LS).filter(k=>/^dc_|^dq/.test(k)).forEach(k=>LS.removeItem(k));location.reload()}
+
+async function atualizar(){
+  if(!navigator.onLine)return;
+  try{await sincronizar();for(const e in SC)LS['dc_'+e]=JSON.stringify((await api('listar',{entidade:e})).linhas);
+      LS.dc_OS=JSON.stringify((await api('listar',{entidade:'OS'})).linhas);render()}
+  catch(e){if(/Sessão/.test(e.message))sair()}
+}
+async function sincronizar(){
+  const q=fila(); if(!q.length)return;
+  const j=await api('sincronizar',{ops:q}); const falhas=q.filter(o=>!j.resultados.find(r=>r.tmp===o.tmp&&r.ok));
+  LS.dq=JSON.stringify(falhas); pill(); {const er=j.resultados.find(r=>!r.ok);toast(er?er.erro:'Sincronizado')}
+}
+async function gravar(ent,rec){
+  const tmp='LOCAL-'+Date.now();
+  try{ if(!navigator.onLine)throw 0; await api('salvar',{entidade:ent,registro:rec}); toast('Salvo'); await atualizar(); }
+  catch(e){ if(e&&e.api)return toast(e.message);
+    const q=fila(); q.push({tmp,entidade:ent,registro:rec}); LS.dq=JSON.stringify(q);
+    const c=cache(ent); if(!rec[SC[ent].k])rec[SC[ent].k]=tmp; const i=c.findIndex(x=>x[SC[ent].k]===rec[SC[ent].k]);
+    i<0?c.push(rec):c[i]=rec; LS['dc_'+ent]=JSON.stringify(c); pill(); toast('Sem internet: salvo no aparelho'); render(); }
+}
+function pill(){const p=$('#pill'),n=fila().length,on=navigator.onLine;p.className='pill'+(on?'':' off');p.textContent=(on?'Online':'Offline')+(n?` · ${n} pendente(s)`:'')}
+
+function iniciar(){$('#login').classList.add('hide');$('#app').classList.remove('hide');$('#quem').textContent=S.user.Nome;
+  $('#nav').innerHTML=ABAS.map(([k,n])=>`<button data-k="${k}" onclick="S.aba='${k}';render()">${n}</button>`).join('');pill();render();atualizar()}
+function render(){
+  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.k===S.aba));
+  const v={home,os,cad,ext,adm,nova}[S.aba]();$('#main').innerHTML=v;marcar();if(S.aba==='nova')initNova();if(S.aba==='ext')PU=pad($('#pu'));
+}
+const soon=t=>`<h2>${t}</h2><div class="card soon">Esta área entra na próxima etapa.</div>`;
+function home(){return `<h2>Home</h2>
+ <div class="card"><b>Avisos e últimas atualizações</b><p class="soon">Os avisos cadastrados na Administração aparecerão aqui.</p></div>
+ <div class="row"><button class="btn big" onclick="S.aba='nova';render()">+ Nova Ordem de Serviço</button><button class="btn big sec" onclick="toast('Agenda: próxima etapa')">Agendar Chamado</button></div>
+ <div class="card" style="margin-top:16px"><b>Chamados agendados</b><p class="soon">Lista de chamados agendados — próxima etapa.</p></div>
+ <div class="card"><b>Dashboard</b><p class="soon">Indicadores da base — próxima etapa.</p></div>`}
+const fd=s=>s?new Date(s).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'';
+function osTab(L){return `<div class="card tw"><table><tr><th>OS</th><th>Abertura</th><th>Fechamento</th><th>Equipamento</th><th>Serial</th><th>Cliente</th><th>Status</th><th></th></tr>`+
+ (L.map(o=>`<tr><td>${o.ID_OS}</td><td>${fd(o.DataHora_Abertura)}</td><td>${fd(o.DataHora_Fechamento)}</td><td>${o['Equipamento (auto)']||''}</td><td>${o['Serial (auto)']||''}</td><td>${o['Cliente (auto)']||''}</td><td>${o.Status||''}</td><td>${o.ID_PDF_Drive?`<button class="btn sec" onclick="verPdf('${o.ID_OS}')">PDF / Imprimir</button>`:''}</td></tr>`).join('')||'<tr><td colspan=8 class="soon">Nenhuma OS ainda.</td></tr>')+'</table></div>'}
+function os(){return '<h2>Ordens de Serviço</h2>'+osTab(cache('OS'))}
+async function verPdf(id){try{const j=await api('osPdf',{id});open(URL.createObjectURL(new Blob([Uint8Array.from(atob(j.pdf),c=>c.charCodeAt(0))],{type:'application/pdf'})))}catch(e){toast(e.message)}}
+let PC,PU;
+function pad(c){const x=c.getContext('2d');let d=0,e=1;x.lineWidth=3;x.lineCap='round';c.style.touchAction='none';
+ const p=v=>{const r=c.getBoundingClientRect();return[(v.clientX-r.left)*c.width/r.width,(v.clientY-r.top)*c.height/r.height]};
+ c.onpointerdown=v=>{d=1;e=0;c.setPointerCapture(v.pointerId);x.beginPath();x.moveTo(...p(v))};
+ c.onpointermove=v=>{if(d){x.lineTo(...p(v));x.stroke()}};c.onpointerup=()=>d=0;
+ return{clear(){x.clearRect(0,0,c.width,c.height);e=1},png:()=>e?'':c.toDataURL('image/png')}}
+const CV='<canvas id="ID" width="600" height="220" style="width:100%;max-width:600px;border:2px dashed var(--g);border-radius:10px;background:#fff"></canvas>';
+function ext(){return `<h2>Extrato Pessoal</h2><div class="card"><b>Minha assinatura</b><p class="soon">${S.user.Assinatura?'Cadastrada. Desenhe de novo para substituir.':'Ainda não cadastrada: desenhe abaixo e salve.'}</p>${CV.replace('ID','pu')}
+ <div class="row"><button class="btn sec" onclick="PU.clear()">Limpar</button><button class="btn" onclick="salvarAssU()">Salvar assinatura</button></div></div><h3 style="color:var(--gd)">Minhas OS</h3>`+osTab(cache('OS').filter(o=>o.ID_Tecnico===S.user.ID_Usuario))}
+async function salvarAssU(){const p=PU.png();if(!p)return toast('Desenhe a assinatura');try{await api('assinaturaUsuario',{png:p});S.user.Assinatura=true;LS.dg_user=JSON.stringify(S.user);toast('Assinatura salva');render()}catch(e){toast(navigator.onLine?e.message:'Requer internet')}}
+const opt=(a,b)=>`<option value="${a}">${b}</option>`;
+const sel=(n,l,o)=>`<div><label>${l}</label><select class="fld" data-n="${n}"><option></option>${o.map(([a,b])=>opt(a,b)).join('')}</select></div>`;
+const par=a=>a.map(x=>[x,x]);
+function nova(){
+ S.ab=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,16);
+ const emp=JSON.parse(LS.dg_emp||'[]').map(e=>[e.ID_Empresa,e.Nome+' – '+e.CNPJ]);
+ return `<h2>Nova Ordem de Serviço</h2><div id="osf"><div class="card"><div class="grid">${sel('ID_Empresa','Empresa emissora',emp)}${sel('Tipo','Tipo',par(['Corretiva','Preventiva','Instalação','Calibração','Validação','Treinamento']))}
+ <div><label>Cliente</label><select class="fld" data-n="ID_Cliente" onchange="selCli(this.value)"><option></option>${cache('Clientes').map(c=>opt(c.ID_Cliente,c.Nome)).join('')}</select></div>
+ <div><label>Equipamento</label><select class="fld" data-n="ID_Equipamento" id="seq" onchange="selEq(this.value)"><option></option></select></div>
+ ${campo('Setor','text','Setor')}${campo('Contato','text','Contato')}${campo('Email_Cliente','email','E-mail do cliente')}</div>
+ <br><label>Motivo do chamado</label><textarea class="fld" data-n="Motivo_Chamado" rows="2"></textarea><br><br><label>Descrição do atendimento</label><textarea class="fld" data-n="Descricao_Atendimento" rows="3"></textarea><br><br><label>Observações</label><textarea class="fld" data-n="Observacoes" rows="2"></textarea></div>
+ <div class="card"><b>Horários de atendimento</b><div id="ats"></div><button class="btn sec" onclick="addAt()">+ Horário</button></div>
+ <div class="card"><b>Peças e serviços</b><div id="its"></div><button class="btn sec" onclick="addIt()">+ Item</button>
+ <div class="grid" style="margin-top:12px">${campo('Mao_de_Obra','number','Mão de obra (R$)')}${sel('Condicoes','Condições',par(['A combinar','À vista','Faturado 30 dias','Garantia','Contrato de manutenção']))}${sel('Status','Status ao salvar',par(['Concluída','Em atendimento','Aguardando peça']))}</div><p><b id="tot">Total: R$ 0,00</b></p></div>
+ <div class="card"><b>Assinaturas</b><p class="soon">Técnico: ${S.user.Assinatura?S.user.Nome+' (assinatura do cadastro aplicada automaticamente)':'⚠ cadastre sua assinatura em Extrato Pessoal'}</p>
+ <label>Cliente: nome de quem assina</label><input class="fld" data-n="Assinante" placeholder=" "><br><br>${CV.replace('ID','pc')}<div class="row"><button class="btn sec" onclick="PC.clear()">Limpar assinatura</button></div></div>
+ <div class="row"><button class="btn big" onclick="salvarOS()">Salvar OS</button><button class="btn big sec" onclick="S.aba='home';render()">Cancelar</button></div></div>`}
+function initNova(){PC=pad($('#pc'));addAt();const s=document.querySelector('[data-n=Status]');s.value='Concluída';marcar();document.querySelector('#osf').addEventListener('input',tot)}
+function selCli(id){const c=cache('Clientes').find(x=>x.ID_Cliente===id)||{},f=n=>document.querySelector(`[data-n=${n}]`);
+ f('Contato').value=c.Contato_Padrao||'';f('Email_Cliente').value=c.Email||'';$('#seq').innerHTML='<option></option>'+cache('Equipamentos').filter(e=>e.ID_Cliente===id).map(e=>opt(e.ID_Equipamento,e.Instrumento+' · '+e.Serial)).join('');marcar()}
+function selEq(id){const e=cache('Equipamentos').find(x=>x.ID_Equipamento===id)||{};document.querySelector('[data-n=Setor]').value=e.Setor||'';marcar()}
+function addAt(){$('#ats').insertAdjacentHTML('beforeend','<div class="grid at" style="margin:8px 0"><input class="fld" type="date"><input class="fld" type="time"><input class="fld" type="time"></div>')}
+function addIt(){$('#its').insertAdjacentHTML('beforeend',`<div class="grid it" style="margin:8px 0"><select class="fld" data-i onchange="catIt(this)"><option value="">Catálogo…</option>${cache('Pecas_Servicos').map(p=>opt(p.ID_Catalogo,p.Descricao)).join('')}</select><input class="fld" data-i placeholder=" " title="Descrição"><input class="fld" data-i type="number" placeholder=" " value="1" title="Qtd"><input class="fld" data-i type="number" step="0.01" placeholder=" " title="R$/Und."><select class="fld" data-i><option>Peça</option><option>Serviço</option></select></div>`)}
+function catIt(s){const p=cache('Pecas_Servicos').find(x=>x.ID_Catalogo===s.value);if(!p)return;const i=[...s.parentNode.querySelectorAll('[data-i]')];i[1].value=p.Descricao;i[3].value=p.Valor_Padrao;i[4].value=p.Tipo||'Peça';marcar();tot()}
+function tot(){let t=+document.querySelector('[data-n=Mao_de_Obra]').value||0;document.querySelectorAll('.it').forEach(r=>{const i=[...r.querySelectorAll('[data-i]')];t+=(+i[2].value||0)*(+i[3].value||0)});$('#tot').textContent='Total: R$ '+t.toFixed(2).replace('.',',')}
+function salvarOS(){
+ const f=$('#osf'),o={};f.querySelectorAll('[data-n]').forEach(i=>o[i.dataset.n]=i.value);
+ for(const k of ['ID_Empresa','Tipo','ID_Cliente','ID_Equipamento','Motivo_Chamado'])if(!o[k])return toast('Preencha: '+k.replace(/_/g,' '));
+ if(!S.user.Assinatura)return toast('Cadastre sua assinatura em Extrato Pessoal');
+ o.assCliente=PC.png();if(o.assCliente&&!o.Assinante)return toast('Informe o nome de quem assina');
+ o.abertura=S.ab;o.dispositivo=navigator.userAgent.slice(0,120);o.tmp='LOCAL-'+Date.now();
+ o.atend=[...f.querySelectorAll('.at')].map(r=>{const i=r.querySelectorAll('input');return{Data:i[0].value,Inicio:i[1].value,Termino:i[2].value}}).filter(a=>a.Data&&a.Inicio);
+ o.itens=[...f.querySelectorAll('.it')].map(r=>{const[c,d,q,v,t]=[...r.querySelectorAll('[data-i]')].map(x=>x.value);return{ID_Catalogo:c,Descricao:d,Qtd:+q||0,Valor_Unit:+v||0,Tipo:t}}).filter(i=>i.Descricao);
+ const q=fila();q.push({tmp:o.tmp,entidade:'OS',registro:o});LS.dq=JSON.stringify(q);pill();S.aba='os';render();
+ navigator.onLine?sincronizar().then(atualizar).catch(e=>toast(e.message)):toast('Sem internet: OS salva no aparelho');
+}
+function adm(){return S.user.Perfil==='Gestor'?soon('Área Administrativa'):'<h2>Área Administrativa</h2><div class="card">Acesso restrito a gestores.</div>'}
+function cad(){
+  const e=S.sub,s=SC[e],r=S.edit||{};
+  return `<h2>Cadastro</h2><div class="sub">${Object.keys(SC).map(k=>`<button class="${k===e?'on':''}" onclick="S.sub='${k}';S.edit=null;render()">${SC[k].t}</button>`).join('')}</div>
+  <div class="card"><div class="grid">${s.f.map(([n,t='text',lb])=>campo(n,t,lb||n,r[n])).join('')}</div>
+  <div class="row"><button class="btn" onclick="salvarForm()">${r[s.k]?'Atualizar':'Cadastrar'}</button>${r[s.k]?'<button class="btn sec" onclick="S.edit=null;render()">Cancelar</button>':''}</div></div>
+  <div class="card tw"><table><tr>${s.cols.map(c=>`<th>${c.replace('_',' ')}</th>`).join('')}</tr>${cache(e).map(x=>`<tr class="cl" onclick='S.edit=${JSON.stringify(x).replace(/'/g,"&#39;")};render()'>${s.cols.map(c=>`<td>${x[c]??''}</td>`).join('')}</tr>`).join('')||'<tr><td class="soon">Nenhum registro.</td></tr>'}</table></div>`}
+function campo(n,t,lb,v=''){
+  let h;
+  if(t.startsWith('opt:')||t.startsWith('sel:')){
+    const o=t.startsWith('opt:')?t.slice(4).split(',').map(x=>[x,x]):cache(t.slice(4)).map(x=>[x[SC[t.slice(4)].k],x.Nome]);
+    h=`<select class="fld" data-n="${n}"><option value=""></option>${o.map(([a,b])=>`<option value="${a}" ${a==v?'selected':''}>${b}</option>`).join('')}</select>`}
+  else{if(t==='date'&&v)v=String(v).slice(0,10);h=`<input class="fld" data-n="${n}" type="${t}" placeholder=" " value="${String(v).replace(/"/g,'&quot;')}">`}
+  return `<div><label>${lb}</label>${h}</div>`}
+function salvarForm(){
+  const rec={...(S.edit||{})};document.querySelectorAll('.fld[data-n]').forEach(i=>rec[i.dataset.n]=i.value);
+  const ob=SC[S.sub].f[0][0]; if(!rec[ob])return toast('Preencha: '+ob);
+  S.edit=null;gravar(S.sub,rec)}
+function marcar(){document.querySelectorAll('.fld').forEach(i=>i.classList.toggle('f',i.value!==''))}
+document.addEventListener('input',e=>e.target.classList.contains('fld')&&e.target.classList.toggle('f',e.target.value!==''));
+document.addEventListener('change',e=>e.target.classList.contains('fld')&&e.target.classList.toggle('f',e.target.value!==''));
+addEventListener('online',()=>{pill();atualizar()});addEventListener('offline',pill);
+if(!S.api)$('#urlbox').classList.remove('hide');
+if(S.token&&S.user)iniciar();
+</script></body></html>
