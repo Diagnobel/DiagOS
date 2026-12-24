@@ -107,7 +107,7 @@ function osTab(L){return `<div class="card tw"><table><tr><th>OS</th><th>Abertur
  (L.map(o=>`<tr><td>${o.ID_OS}</td><td>${fd(o.DataHora_Abertura)}</td><td>${fd(o.DataHora_Fechamento)}</td><td>${o['Equipamento (auto)']||''}</td><td>${o['Serial (auto)']||''}</td><td>${o['Cliente (auto)']||''}</td><td>${o.Status||''}</td><td>${o.ID_PDF_Drive?`<button class="btn sec" onclick="verPdf('${o.ID_OS}')">PDF / Imprimir</button>`:''}</td></tr>`).join('')||'<tr><td colspan=8 class="soon">Nenhuma OS ainda.</td></tr>')+'</table></div>'}
 function os(){return '<h2>Ordens de Serviço</h2>'+osTab(cache('OS'))}
 async function verPdf(id){try{const j=await api('osPdf',{id});open(URL.createObjectURL(new Blob([Uint8Array.from(atob(j.pdf),c=>c.charCodeAt(0))],{type:'application/pdf'})))}catch(e){toast(e.message)}}
-let PC,PU;
+let PC,PU,FT=[];
 function pad(c){const x=c.getContext('2d');let d=0,e=1;x.lineWidth=3;x.lineCap='round';c.style.touchAction='none';
  const p=v=>{const r=c.getBoundingClientRect();return[(v.clientX-r.left)*c.width/r.width,(v.clientY-r.top)*c.height/r.height]};
  c.onpointerdown=v=>{d=1;e=0;c.setPointerCapture(v.pointerId);x.beginPath();x.moveTo(...p(v))};
@@ -131,10 +131,15 @@ function nova(){
  <div class="card"><b>Horários de atendimento</b><div id="ats"></div><button class="btn sec" onclick="addAt()">+ Horário</button></div>
  <div class="card"><b>Peças e serviços</b><div id="its"></div><button class="btn sec" onclick="addIt()">+ Item</button>
  <div class="grid" style="margin-top:12px">${campo('Mao_de_Obra','number','Mão de obra (R$)')}${sel('Condicoes','Condições',par(['A combinar','À vista','Faturado 30 dias','Garantia','Contrato de manutenção']))}${sel('Status','Status ao salvar',par(['Concluída','Em atendimento','Aguardando peça']))}</div><p><b id="tot">Total: R$ 0,00</b></p></div>
+ <div class="card"><b>Fotos do atendimento (máx. 6)</b><p class="soon">Entram só no PDF da OS; não ficam salvas à parte.</p><input type="file" id="fi" accept="image/*" multiple onchange="addFotos(this)"><div id="fts" class="row"></div></div>
  <div class="card"><b>Assinaturas</b><p class="soon">Técnico: ${S.user.Assinatura?S.user.Nome+' (assinatura do cadastro aplicada automaticamente)':'⚠ cadastre sua assinatura em Extrato Pessoal'}</p>
  <label>Cliente: nome de quem assina</label><input class="fld" data-n="Assinante" placeholder=" "><br><br>${CV.replace('ID','pc')}<div class="row"><button class="btn sec" onclick="PC.clear()">Limpar assinatura</button></div></div>
  <div class="row"><button class="btn big" onclick="salvarOS()">Salvar OS</button><button class="btn big sec" onclick="S.aba='home';render()">Cancelar</button></div></div>`}
-function initNova(){PC=pad($('#pc'));addAt();const s=document.querySelector('[data-n=Status]');s.value='Concluída';marcar();document.querySelector('#osf').addEventListener('input',tot)}
+function initNova(){FT=[];PC=pad($('#pc'));addAt();const s=document.querySelector('[data-n=Status]');s.value='Concluída';marcar();document.querySelector('#osf').addEventListener('input',tot)}
+function addFotos(inp){[...inp.files].forEach(f=>{if(FT.length>=6)return toast('Máximo de 6 fotos');const im=new Image();
+ im.onload=()=>{if(FT.length>=6)return;const k=Math.min(1,1000/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;
+  c.getContext('2d').drawImage(im,0,0,c.width,c.height);FT.push(c.toDataURL('image/jpeg',.6));URL.revokeObjectURL(im.src);fotosUI()};im.src=URL.createObjectURL(f)});inp.value=''}
+function fotosUI(){$('#fts').innerHTML=FT.map((d,i)=>`<div style="position:relative"><img src="${d}" style="height:80px;border-radius:8px;border:1px solid var(--line)"><button class="btn" style="position:absolute;top:-8px;right:-8px;padding:0 9px" onclick="FT.splice(${i},1);fotosUI()">×</button></div>`).join('')}
 function selCli(id){const c=cache('Clientes').find(x=>x.ID_Cliente===id)||{},f=n=>document.querySelector(`[data-n=${n}]`);
  f('Contato').value=c.Contato_Padrao||'';f('Email_Cliente').value=c.Email||'';$('#seq').innerHTML='<option></option>'+cache('Equipamentos').filter(e=>e.ID_Cliente===id).map(e=>opt(e.ID_Equipamento,e.Instrumento+' · '+e.Serial)).join('');marcar()}
 function selEq(id){const e=cache('Equipamentos').find(x=>x.ID_Equipamento===id)||{};document.querySelector('[data-n=Setor]').value=e.Setor||'';marcar()}
@@ -147,10 +152,10 @@ function salvarOS(){
  for(const k of ['ID_Empresa','Tipo','ID_Cliente','ID_Equipamento','Motivo_Chamado'])if(!o[k])return toast('Preencha: '+k.replace(/_/g,' '));
  if(!S.user.Assinatura)return toast('Cadastre sua assinatura em Extrato Pessoal');
  o.assCliente=PC.png();if(o.assCliente&&!o.Assinante)return toast('Informe o nome de quem assina');
- o.abertura=S.ab;o.dispositivo=navigator.userAgent.slice(0,120);o.tmp='LOCAL-'+Date.now();
+ o.fotos=FT.slice();o.abertura=S.ab;o.dispositivo=navigator.userAgent.slice(0,120);o.tmp='LOCAL-'+Date.now();
  o.atend=[...f.querySelectorAll('.at')].map(r=>{const i=r.querySelectorAll('input');return{Data:i[0].value,Inicio:i[1].value,Termino:i[2].value}}).filter(a=>a.Data&&a.Inicio);
  o.itens=[...f.querySelectorAll('.it')].map(r=>{const[c,d,q,v,t]=[...r.querySelectorAll('[data-i]')].map(x=>x.value);return{ID_Catalogo:c,Descricao:d,Qtd:+q||0,Valor_Unit:+v||0,Tipo:t}}).filter(i=>i.Descricao);
- const q=fila();q.push({tmp:o.tmp,entidade:'OS',registro:o});LS.dq=JSON.stringify(q);pill();S.aba='os';render();
+ const q=fila();q.push({tmp:o.tmp,entidade:'OS',registro:o});try{LS.dq=JSON.stringify(q)}catch(_){return toast('Memória do aparelho cheia: sincronize as OS pendentes antes de criar outra')}pill();S.aba='os';render();
  navigator.onLine?sincronizar().then(atualizar).catch(e=>toast(e.message)):toast('Sem internet: OS salva no aparelho');
 }
 function adm(){return S.user.Perfil==='Gestor'?soon('Área Administrativa'):'<h2>Área Administrativa</h2><div class="card">Acesso restrito a gestores.</div>'}
