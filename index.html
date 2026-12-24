@@ -103,7 +103,7 @@ function render(){
 const soon=t=>`<h2>${t}</h2><div class="card soon">Esta área entra na próxima etapa.</div>`;
 function home(){return `<h2>Home</h2>
  <div class="card"><b>Avisos e últimas atualizações</b><p class="soon">Os avisos cadastrados na Administração aparecerão aqui.</p></div>
- <div class="row"><button class="btn big" onclick="S.pre=null;S.aba='nova';render()">+ Nova Ordem de Serviço</button><button class="btn big sec" onclick="S.edit=null;S.aba='agenda';render()">Agendar Chamado</button></div>
+ <div class="row"><button class="btn big" onclick="S.pre=null;S.aba='nova';render()">+ Nova Ordem de Serviço</button>${S.user.Perfil==='Gestor'?`<button class="btn big sec" onclick="S.edit=null;S.aba='agenda';render()">Agendar Chamado</button>`:''}</div>
  <div style="margin-top:16px">${chamadosHome()}</div>
  <div class="card"><b>Dashboard</b><p class="soon">Indicadores da base — próxima etapa.</p></div>`}
 const fd=s=>s?new Date(s).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'';
@@ -141,10 +141,10 @@ const nomeC=id=>(cache('Clientes').find(c=>c.ID_Cliente===id)||{}).Nome||'';
 const nomeE=id=>{const e=cache('Equipamentos').find(x=>x.ID_Equipamento===id)||{};return e.Instrumento?e.Instrumento+' · '+(e.Serial||''):''};
 const nomeT=id=>(JSON.parse(LS.dg_tec||'[]').find(t=>t.ID_Usuario===id)||{}).Nome||id||'';
 function chamadosHome(){
- const L=cache('Chamados').filter(c=>['Agendado','Reagendado'].includes(c.Status)).sort((a,b)=>new Date(a.DataHora_Agendada)-new Date(b.DataHora_Agendada));
+ const G=S.user.Perfil==='Gestor',L=cache('Chamados').filter(c=>['Agendado','Reagendado'].includes(c.Status)&&(G||c.ID_Tecnico===S.user.ID_Usuario)).sort((a,b)=>new Date(a.DataHora_Agendada)-new Date(b.DataHora_Agendada));
  return `<div class="card tw"><b>Chamados agendados</b><table><tr><th>Data/hora</th><th>Cliente</th><th>Equipamento</th><th>Técnico</th><th>Motivo</th><th></th></tr>`+
- (L.map(c=>`<tr><td>${fdt(c.DataHora_Agendada)}${c.Status==='Reagendado'?' <span class="pill">reagendado</span>':''}</td><td>${esc(nomeC(c.ID_Cliente))}</td><td>${esc(nomeE(c.ID_Equipamento))}</td><td>${esc(nomeT(c.ID_Tecnico))}</td><td>${esc(c.Motivo)}</td>
-  <td><div class="row" style="margin:0"><button class="btn" onclick="iniciarOS('${c.ID_Chamado}')">Iniciar OS</button><button class="btn sec" onclick="editarCh('${c.ID_Chamado}')">Reagendar</button><button class="btn sec" onclick="cancelarCh('${c.ID_Chamado}')">Cancelar</button></div></td></tr>`).join('')||'<tr><td colspan="6" class="soon">Nenhum chamado agendado.</td></tr>')+'</table></div>'}
+ (L.map(c=>`<tr><td>${fdt(c.DataHora_Agendada)}${c.Status==='Reagendado'?' <span class="pill">reagendado</span>':''}${new Date(c.DataHora_Agendada)<new Date()?' <span class="pill off">atrasado</span>':''}</td><td>${esc(nomeC(c.ID_Cliente))}</td><td>${esc(nomeE(c.ID_Equipamento))}</td><td>${esc(nomeT(c.ID_Tecnico))}</td><td>${esc(c.Motivo)}</td>
+  <td><div class="row" style="margin:0"><button class="btn" onclick="iniciarOS('${c.ID_Chamado}')">Iniciar OS</button>${G?`<button class="btn sec" onclick="editarCh('${c.ID_Chamado}')">Reagendar / Trocar técnico</button><button class="btn sec" onclick="cancelarCh('${c.ID_Chamado}')">Cancelar</button>`:''}</div></td></tr>`).join('')||'<tr><td colspan="6" class="soon">Nenhum chamado agendado.</td></tr>')+'</table></div>'}
 const chById=id=>cache('Chamados').find(c=>c.ID_Chamado===id);
 function iniciarOS(id){S.pre=chById(id);S.aba='nova';render()}
 function editarCh(id){S.edit=chById(id);S.aba='agenda';render()}
@@ -258,6 +258,8 @@ function marcar(){document.querySelectorAll('.fld').forEach(i=>i.classList.toggl
 document.addEventListener('input',e=>e.target.classList.contains('fld')&&e.target.classList.toggle('f',e.target.value!==''));
 document.addEventListener('change',e=>e.target.classList.contains('fld')&&e.target.classList.toggle('f',e.target.value!==''));
 addEventListener('online',()=>{pill();atualizar()});addEventListener('offline',pill);
+function refrescar(){if(S.token&&navigator.onLine&&['home','os','ext'].includes(S.aba))atualizar()} // não interrompe formulários em preenchimento
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refrescar()});setInterval(refrescar,120000);
 if(!S.api)$('#urlbox').classList.remove('hide');
 if(S.token&&S.user)iniciar();
 </script></body></html>
