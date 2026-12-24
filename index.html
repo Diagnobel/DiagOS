@@ -50,6 +50,7 @@ const S={api:LS.dg_api||'',token:LS.dg_tok||'',user:JSON.parse(LS.dg_user||'null
 const SC={ // esquemas dos cadastros
  Clientes:{t:'Clientes',k:'ID_Cliente',cols:['ID_Cliente','Nome','Cidade','Fone'],f:[['Nome'],['Cidade'],['Endereco'],['Fone','tel'],['Contato_Padrao','text','Contato'],['Email','email']]},
  Equipamentos:{t:'Analisadores, Equipamentos e Instrumentos',k:'ID_Equipamento',cols:['ID_Equipamento','Instrumento','Categoria','Serial'],f:[['ID_Cliente','sel:Clientes','Cliente'],['Instrumento'],['Categoria','opt:Analisador,Equipamento,Instrumento'],['Fabricante'],['Serial'],['Setor'],['Data_Instalacao','date','Instalação']]},
+ Chamados:{t:'Chamados',k:'ID_Chamado',hide:1,cols:[],f:[]},
  Pecas_Servicos:{t:'Peças e Serviços',k:'ID_Catalogo',cols:['ID_Catalogo','Descricao','Tipo','Valor_Padrao'],f:[['Descricao','text','Descrição'],['Tipo','opt:Peça,Serviço'],['Codigo','text','Código'],['Unidade','opt:un,h,kit,serviço'],['Valor_Padrao','number','Valor padrão (R$)'],['Ativo','opt:Sim,Não']]}
 };
 const ABAS=[['home','Home'],['os','Ordens de Serviço'],['cad','Cadastro'],['ext','Extrato Pessoal'],['adm','Administração']];
@@ -73,7 +74,7 @@ function sair(){['dg_tok','dg_user'].forEach(k=>LS.removeItem(k));Object.keys(LS
 async function atualizar(){
   if(!navigator.onLine)return;
   try{await sincronizar();for(const e in SC)LS['dc_'+e]=JSON.stringify((await api('listar',{entidade:e})).linhas);
-      LS.dc_OS=JSON.stringify((await api('listar',{entidade:'OS'})).linhas);render()}
+      LS.dc_OS=JSON.stringify((await api('listar',{entidade:'OS'})).linhas);LS.dg_tec=JSON.stringify((await api('tecnicos')).linhas);render()}
   catch(e){if(/Sessão/.test(e.message))sair()}
 }
 let LG='';
@@ -97,13 +98,13 @@ function iniciar(){$('#login').classList.add('hide');$('#app').classList.remove(
   $('#nav').innerHTML=ABAS.map(([k,n])=>`<button data-k="${k}" onclick="S.aba='${k}';render()">${n}</button>`).join('');pill();render();atualizar()}
 function render(){
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.k===S.aba));
-  const v={home,os,cad,ext,adm,nova}[S.aba]();$('#main').innerHTML=v;marcar();if(S.aba==='nova')initNova();if(S.aba==='ext')PU=pad($('#pu'));
+  const v={home,os,cad,ext,adm,nova,agenda}[S.aba]();$('#main').innerHTML=v;marcar();if(S.aba==='nova')initNova();if(S.aba==='agenda')initAgenda();if(S.aba==='ext')PU=pad($('#pu'));
 }
 const soon=t=>`<h2>${t}</h2><div class="card soon">Esta área entra na próxima etapa.</div>`;
 function home(){return `<h2>Home</h2>
  <div class="card"><b>Avisos e últimas atualizações</b><p class="soon">Os avisos cadastrados na Administração aparecerão aqui.</p></div>
- <div class="row"><button class="btn big" onclick="S.aba='nova';render()">+ Nova Ordem de Serviço</button><button class="btn big sec" onclick="toast('Agenda: próxima etapa')">Agendar Chamado</button></div>
- <div class="card" style="margin-top:16px"><b>Chamados agendados</b><p class="soon">Lista de chamados agendados — próxima etapa.</p></div>
+ <div class="row"><button class="btn big" onclick="S.pre=null;S.aba='nova';render()">+ Nova Ordem de Serviço</button><button class="btn big sec" onclick="S.edit=null;S.aba='agenda';render()">Agendar Chamado</button></div>
+ <div style="margin-top:16px">${chamadosHome()}</div>
  <div class="card"><b>Dashboard</b><p class="soon">Indicadores da base — próxima etapa.</p></div>`}
 const fd=s=>s?new Date(s).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'';
 function osTab(L){return `<div class="card tw"><table><tr><th>OS</th><th>Abertura</th><th>Fechamento</th><th>Equipamento</th><th>Serial</th><th>Cliente</th><th>Status</th><th></th></tr>`+
@@ -134,6 +135,38 @@ const CV='<canvas id="ID" width="600" height="220" style="width:100%;max-width:6
 function ext(){return `<h2>Extrato Pessoal</h2><div class="card"><b>Minha assinatura</b><p class="soon">${S.user.Assinatura?'Cadastrada. Desenhe de novo para substituir.':'Ainda não cadastrada: desenhe abaixo e salve.'}</p>${CV.replace('ID','pu')}
  <div class="row"><button class="btn sec" onclick="PU.clear()">Limpar</button><button class="btn" onclick="salvarAssU()">Salvar assinatura</button></div></div><h3 style="color:var(--gd)">Minhas OS</h3>`+osTab(cache('OS').filter(o=>o.ID_Tecnico===S.user.ID_Usuario))}
 async function salvarAssU(){const p=PU.png();if(!p)return toast('Desenhe a assinatura');try{await api('assinaturaUsuario',{png:p});S.user.Assinatura=true;LS.dg_user=JSON.stringify(S.user);toast('Assinatura salva');render()}catch(e){toast(navigator.onLine?e.message:'Requer internet')}}
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fdt=s=>s?new Date(s).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'';
+const nomeC=id=>(cache('Clientes').find(c=>c.ID_Cliente===id)||{}).Nome||'';
+const nomeE=id=>{const e=cache('Equipamentos').find(x=>x.ID_Equipamento===id)||{};return e.Instrumento?e.Instrumento+' · '+(e.Serial||''):''};
+const nomeT=id=>(JSON.parse(LS.dg_tec||'[]').find(t=>t.ID_Usuario===id)||{}).Nome||id||'';
+function chamadosHome(){
+ const L=cache('Chamados').filter(c=>['Agendado','Reagendado'].includes(c.Status)).sort((a,b)=>new Date(a.DataHora_Agendada)-new Date(b.DataHora_Agendada));
+ return `<div class="card tw"><b>Chamados agendados</b><table><tr><th>Data/hora</th><th>Cliente</th><th>Equipamento</th><th>Técnico</th><th>Motivo</th><th></th></tr>`+
+ (L.map(c=>`<tr><td>${fdt(c.DataHora_Agendada)}${c.Status==='Reagendado'?' <span class="pill">reagendado</span>':''}</td><td>${esc(nomeC(c.ID_Cliente))}</td><td>${esc(nomeE(c.ID_Equipamento))}</td><td>${esc(nomeT(c.ID_Tecnico))}</td><td>${esc(c.Motivo)}</td>
+  <td><div class="row" style="margin:0"><button class="btn" onclick="iniciarOS('${c.ID_Chamado}')">Iniciar OS</button><button class="btn sec" onclick="editarCh('${c.ID_Chamado}')">Reagendar</button><button class="btn sec" onclick="cancelarCh('${c.ID_Chamado}')">Cancelar</button></div></td></tr>`).join('')||'<tr><td colspan="6" class="soon">Nenhum chamado agendado.</td></tr>')+'</table></div>'}
+const chById=id=>cache('Chamados').find(c=>c.ID_Chamado===id);
+function iniciarOS(id){S.pre=chById(id);S.aba='nova';render()}
+function editarCh(id){S.edit=chById(id);S.aba='agenda';render()}
+function cancelarCh(id){if(confirm('Cancelar este chamado?'))gravar('Chamados',{...chById(id),Status:'Cancelado'})}
+function agenda(){
+ const r=S.edit||{},emp=JSON.parse(LS.dg_emp||'[]').map(e=>[e.ID_Empresa,e.Nome+' – '+e.CNPJ]),tec=JSON.parse(LS.dg_tec||'[]').map(t=>[t.ID_Usuario,t.Nome]);
+ const dv=r.DataHora_Agendada?new Date(new Date(r.DataHora_Agendada)-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,16):'';
+ return `<h2>${r.ID_Chamado?'Reagendar':'Agendar'} Chamado</h2><div class="card" id="agf"><div class="grid">${sel('ID_Empresa','Empresa',emp)}
+ <div><label>Cliente</label><select class="fld" data-n="ID_Cliente" onchange="selCliAg(this.value)"><option></option>${cache('Clientes').map(c=>opt(c.ID_Cliente,esc(c.Nome))).join('')}</select></div>
+ <div><label>Equipamento</label><select class="fld" data-n="ID_Equipamento" id="seq"><option></option></select></div>
+ ${campo('DataHora_Agendada','datetime-local','Data e hora',dv)}${sel('ID_Tecnico','Técnico',tec)}</div>
+ <br><label>Motivo</label><textarea class="fld" data-n="Motivo" rows="2"></textarea>
+ <div class="row"><button class="btn" onclick="salvarCh()">Salvar</button><button class="btn sec" onclick="S.edit=null;S.aba='home';render()">Cancelar</button></div></div>`}
+function initAgenda(){const r=S.edit||{},f=n=>document.querySelector(`#agf [data-n=${n}]`);
+ f('ID_Empresa').value=r.ID_Empresa||'';f('ID_Cliente').value=r.ID_Cliente||'';selCliAg(r.ID_Cliente||'');f('ID_Equipamento').value=r.ID_Equipamento||'';
+ f('ID_Tecnico').value=r.ID_Tecnico||S.user.ID_Usuario;f('Motivo').value=r.Motivo||'';marcar()}
+function selCliAg(id){$('#seq').innerHTML='<option></option>'+cache('Equipamentos').filter(e=>e.ID_Cliente===id).map(e=>opt(e.ID_Equipamento,esc(e.Instrumento)+' · '+esc(e.Serial))).join('');marcar()}
+function salvarCh(){const rec={...(S.edit||{})};document.querySelectorAll('#agf [data-n]').forEach(i=>rec[i.dataset.n]=i.value);
+ for(const k of ['ID_Empresa','ID_Cliente','DataHora_Agendada'])if(!rec[k])return toast('Preencha: '+k.replace(/_/g,' '));
+ rec.Status=S.edit&&S.edit.ID_Chamado?'Reagendado':'Agendado';S.edit=null;S.aba='home';gravar('Chamados',rec);render()}
+function prefill(){const c=S.pre,f=n=>document.querySelector(`#osf [data-n=${n}]`);
+ f('ID_Empresa').value=c.ID_Empresa||'';f('ID_Cliente').value=c.ID_Cliente||'';selCli(c.ID_Cliente);f('ID_Equipamento').value=c.ID_Equipamento||'';selEq(c.ID_Equipamento);f('Motivo_Chamado').value=c.Motivo||'';marcar()}
 const opt=(a,b)=>`<option value="${a}">${b}</option>`;
 const sel=(n,l,o)=>`<div><label>${l}</label><select class="fld" data-n="${n}"><option></option>${o.map(([a,b])=>opt(a,b)).join('')}</select></div>`;
 const par=a=>a.map(x=>[x,x]);
@@ -151,8 +184,8 @@ function nova(){
  <div class="card"><b>Fotos do atendimento (máx. 6)</b><p class="soon">Entram só no PDF da OS; não ficam salvas à parte.</p><input type="file" id="fi" accept="image/*" multiple onchange="addFotos(this)"><div id="fts" class="row"></div></div>
  <div class="card"><b>Assinaturas</b><p class="soon">Técnico: ${S.user.Assinatura?S.user.Nome+' (assinatura do cadastro aplicada automaticamente)':'⚠ cadastre sua assinatura em Extrato Pessoal'}</p>
  <label>Cliente: nome de quem assina</label><input class="fld" data-n="Assinante" placeholder=" "><br><br>${CV.replace('ID','pc')}<div class="row"><button class="btn sec" onclick="PC.clear()">Limpar assinatura</button></div></div>
- <div class="row"><button class="btn big" onclick="salvarOS()">Salvar OS</button><button class="btn big sec" onclick="S.aba='home';render()">Cancelar</button></div></div>`}
-function initNova(){FT=[];PC=pad($('#pc'));addAt();const s=document.querySelector('[data-n=Status]');s.value='Concluída';marcar();document.querySelector('#osf').addEventListener('input',tot)}
+ <div class="row"><button class="btn big" onclick="salvarOS()">Salvar OS</button><button class="btn big sec" onclick="S.pre=null;S.aba='home';render()">Cancelar</button></div></div>`}
+function initNova(){FT=[];PC=pad($('#pc'));if(S.pre)prefill();addAt();const s=document.querySelector('[data-n=Status]');s.value='Concluída';marcar();document.querySelector('#osf').addEventListener('input',tot)}
 function addFotos(inp){[...inp.files].forEach(f=>{if(FT.length>=6)return toast('Máximo de 6 fotos');const im=new Image();
  im.onload=()=>{if(FT.length>=6)return;const k=Math.min(1,1000/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;
   c.getContext('2d').drawImage(im,0,0,c.width,c.height);FT.push(c.toDataURL('image/jpeg',.6));URL.revokeObjectURL(im.src);fotosUI()};im.src=URL.createObjectURL(f)});inp.value=''}
@@ -169,16 +202,16 @@ function salvarOS(){
  for(const k of ['ID_Empresa','Tipo','ID_Cliente','ID_Equipamento','Motivo_Chamado'])if(!o[k])return toast('Preencha: '+k.replace(/_/g,' '));
  if(!S.user.Assinatura)return toast('Cadastre sua assinatura em Extrato Pessoal');
  o.assCliente=PC.png();if(o.assCliente&&!o.Assinante)return toast('Informe o nome de quem assina');
- o.fotos=FT.slice();o.logoUrl=new URL('logo.jpg',location.href).href;o.abertura=S.ab;o.dispositivo=navigator.userAgent.slice(0,120);o.tmp='LOCAL-'+Date.now();
+ o.ID_Chamado=S.pre?S.pre.ID_Chamado:'';o.fotos=FT.slice();o.logoUrl=new URL('logo.jpg',location.href).href;o.abertura=S.ab;o.dispositivo=navigator.userAgent.slice(0,120);o.tmp='LOCAL-'+Date.now();
  o.atend=[...f.querySelectorAll('.at')].map(r=>{const i=r.querySelectorAll('input');return{Data:i[0].value,Inicio:i[1].value,Termino:i[2].value}}).filter(a=>a.Data&&a.Inicio);
  o.itens=[...f.querySelectorAll('.it')].map(r=>{const[c,d,q,v,t]=[...r.querySelectorAll('[data-i]')].map(x=>x.value);return{ID_Catalogo:c,Descricao:d,Qtd:+q||0,Valor_Unit:+v||0,Tipo:t}}).filter(i=>i.Descricao);
- const q=fila();q.push({tmp:o.tmp,entidade:'OS',registro:o});try{LS.dq=JSON.stringify(q)}catch(_){return toast('Memória do aparelho cheia: sincronize as OS pendentes antes de criar outra')}pill();S.aba='os';render();
+ const q=fila();q.push({tmp:o.tmp,entidade:'OS',registro:o});try{LS.dq=JSON.stringify(q)}catch(_){return toast('Memória do aparelho cheia: sincronize as OS pendentes antes de criar outra')}pill();S.pre=null;S.aba='os';render();
  navigator.onLine?sincronizar().then(atualizar).catch(e=>toast(e.message)):toast('Sem internet: OS salva no aparelho');
 }
 function adm(){return S.user.Perfil==='Gestor'?soon('Área Administrativa'):'<h2>Área Administrativa</h2><div class="card">Acesso restrito a gestores.</div>'}
 function cad(){
   const e=S.sub,s=SC[e],r=S.edit||{};
-  return `<h2>Cadastro</h2><div class="sub">${Object.keys(SC).map(k=>`<button class="${k===e?'on':''}" onclick="S.sub='${k}';S.edit=null;render()">${SC[k].t}</button>`).join('')}</div>
+  return `<h2>Cadastro</h2><div class="sub">${Object.keys(SC).filter(k=>!SC[k].hide).map(k=>`<button class="${k===e?'on':''}" onclick="S.sub='${k}';S.edit=null;render()">${SC[k].t}</button>`).join('')}</div>
   <div class="card"><div class="grid">${s.f.map(([n,t='text',lb])=>campo(n,t,lb||n,r[n])).join('')}</div>
   <div class="row"><button class="btn" onclick="salvarForm()">${r[s.k]?'Atualizar':'Cadastrar'}</button>${r[s.k]?'<button class="btn sec" onclick="S.edit=null;render()">Cancelar</button>':''}</div></div>
   <div class="card tw"><table><tr>${s.cols.map(c=>`<th>${c.replace('_',' ')}</th>`).join('')}</tr>${cache(e).map(x=>`<tr class="cl" onclick='S.edit=${JSON.stringify(x).replace(/'/g,"&#39;")};render()'>${s.cols.map(c=>`<td>${x[c]??''}</td>`).join('')}</tr>`).join('')||'<tr><td class="soon">Nenhum registro.</td></tr>'}</table></div>`}
