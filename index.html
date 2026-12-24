@@ -75,9 +75,11 @@ async function atualizar(){
       LS.dc_OS=JSON.stringify((await api('listar',{entidade:'OS'})).linhas);render()}
   catch(e){if(/Sessão/.test(e.message))sair()}
 }
+let LG='';
+async function logoB64(){if(LG)return LG;try{const b=await(await fetch('logo.jpg')).blob();LG=await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)})}catch(_){}return LG}
 async function sincronizar(){
   const q=fila(); if(!q.length)return;
-  const j=await api('sincronizar',{ops:q}); const falhas=q.filter(o=>!j.resultados.find(r=>r.tmp===o.tmp&&r.ok));
+  const L=await logoB64(),ops=q.map(o=>o.entidade==='OS'?{...o,registro:{...o.registro,logo:L}}:o);const j=await api('sincronizar',{ops}); const falhas=q.filter(o=>!j.resultados.find(r=>r.tmp===o.tmp&&r.ok));
   LS.dq=JSON.stringify(falhas); pill(); {const er=j.resultados.find(r=>!r.ok);toast(er?er.erro:'Sincronizado')}
 }
 async function gravar(ent,rec){
