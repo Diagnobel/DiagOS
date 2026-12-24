@@ -57,11 +57,11 @@ const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';setT
 
 async function api(action,d={}){
   const r=await fetch(S.api,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action,token:S.token,...d})});
-  const j=await r.json(); if(!j.ok){const x=new Error(j.erro);x.api=1;throw x} return j;
+  const t=await r.text();let j;try{j=JSON.parse(t)}catch(_){throw new Error('A URL informada não respondeu como API. Use a URL "/exec" do App da Web, com acesso "Qualquer pessoa".')} if(!j.ok){const x=new Error(j.erro);x.api=1;throw x} return j;
 }
 async function entrar(){
   try{
-    if(!S.api){S.api=$('#api').value.trim();if(!S.api)throw new Error('Informe a URL da API')}
+    if(!$('#urlbox').classList.contains('hide'))S.api=$('#api').value.trim();if(!S.api)throw new Error('Informe a URL da API')
     const j=await api('login',{login:$('#lg').value,senha:$('#pw').value});
     LS.dg_api=S.api;LS.dg_tok=S.token=j.token;LS.dg_user=JSON.stringify(S.user=j.usuario);LS.dg_emp=JSON.stringify(j.empresas);
     iniciar();
