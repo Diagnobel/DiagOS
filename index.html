@@ -152,7 +152,7 @@ function salvarOS(){
  for(const k of ['ID_Empresa','Tipo','ID_Cliente','ID_Equipamento','Motivo_Chamado'])if(!o[k])return toast('Preencha: '+k.replace(/_/g,' '));
  if(!S.user.Assinatura)return toast('Cadastre sua assinatura em Extrato Pessoal');
  o.assCliente=PC.png();if(o.assCliente&&!o.Assinante)return toast('Informe o nome de quem assina');
- o.fotos=FT.slice();o.abertura=S.ab;o.dispositivo=navigator.userAgent.slice(0,120);o.tmp='LOCAL-'+Date.now();
+ o.fotos=FT.slice();o.logoUrl=new URL('logo.jpg',location.href).href;o.abertura=S.ab;o.dispositivo=navigator.userAgent.slice(0,120);o.tmp='LOCAL-'+Date.now();
  o.atend=[...f.querySelectorAll('.at')].map(r=>{const i=r.querySelectorAll('input');return{Data:i[0].value,Inicio:i[1].value,Termino:i[2].value}}).filter(a=>a.Data&&a.Inicio);
  o.itens=[...f.querySelectorAll('.it')].map(r=>{const[c,d,q,v,t]=[...r.querySelectorAll('[data-i]')].map(x=>x.value);return{ID_Catalogo:c,Descricao:d,Qtd:+q||0,Valor_Unit:+v||0,Tipo:t}}).filter(i=>i.Descricao);
  const q=fila();q.push({tmp:o.tmp,entidade:'OS',registro:o});try{LS.dq=JSON.stringify(q)}catch(_){return toast('Memória do aparelho cheia: sincronize as OS pendentes antes de criar outra')}pill();S.aba='os';render();
