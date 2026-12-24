@@ -62,7 +62,7 @@ async function api(action,d={}){
 async function entrar(){
   try{
     if(!$('#urlbox').classList.contains('hide'))S.api=$('#api').value.trim();if(!S.api)throw new Error('Informe a URL da API')
-    const j=await api('login',{login:$('#lg').value,senha:$('#pw').value});
+    const j=await api('login',{login:$('#lg').value.trim(),senha:$('#pw').value});
     LS.dg_api=S.api;LS.dg_tok=S.token=j.token;LS.dg_user=JSON.stringify(S.user=j.usuario);LS.dg_emp=JSON.stringify(j.empresas);
     iniciar();
   }catch(e){$('#msg').textContent=navigator.onLine?e.message:'Primeiro login exige internet.'}
