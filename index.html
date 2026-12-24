@@ -41,6 +41,7 @@ td{padding:8px;border-bottom:1px solid var(--line)}tr.cl{cursor:pointer}tr.cl:ho
 <div id="app" class="hide">
 <header><img src="logo.jpg" alt="DiagOS"><span class="sp"></span><span id="pill" class="pill">Online</span><span id="quem"></span><button class="btn sec" onclick="sair()">Sair</button></header>
 <nav id="nav"></nav><main id="main"></main></div>
+<div id="dlg" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);padding:12px;z-index:9"></div>
 <div id="toast"></div>
 
 <script>
@@ -106,10 +107,24 @@ function home(){return `<h2>Home</h2>
  <div class="card"><b>Dashboard</b><p class="soon">Indicadores da base — próxima etapa.</p></div>`}
 const fd=s=>s?new Date(s).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'';
 function osTab(L){return `<div class="card tw"><table><tr><th>OS</th><th>Abertura</th><th>Fechamento</th><th>Equipamento</th><th>Serial</th><th>Cliente</th><th>Status</th><th></th></tr>`+
- (L.map(o=>`<tr><td>${o.ID_OS}</td><td>${fd(o.DataHora_Abertura)}</td><td>${fd(o.DataHora_Fechamento)}</td><td>${o['Equipamento (auto)']||''}</td><td>${o['Serial (auto)']||''}</td><td>${o['Cliente (auto)']||''}</td><td>${o.Status||''}</td><td>${o.ID_PDF_Drive?`<button class="btn sec" onclick="verPdf('${o.ID_OS}')">PDF / Imprimir</button>`:''}</td></tr>`).join('')||'<tr><td colspan=8 class="soon">Nenhuma OS ainda.</td></tr>')+'</table></div>'}
+ (L.map(o=>`<tr><td>${o.ID_OS}</td><td>${fd(o.DataHora_Abertura)}</td><td>${fd(o.DataHora_Fechamento)}</td><td>${o['Equipamento (auto)']||''}</td><td>${o['Serial (auto)']||''}</td><td>${o['Cliente (auto)']||''}</td><td>${o.Status||''}</td><td>${o.ID_PDF_Drive?`<button class="btn sec" onclick="verPdf('${o.ID_OS}')">PDF / Imprimir</button> <button class="btn" onclick="enviar('${o.ID_OS}')">Enviar ao cliente</button>`:''}</td></tr>`).join('')||'<tr><td colspan=8 class="soon">Nenhuma OS ainda.</td></tr>')+'</table></div>'}
 function os(){return '<h2>Ordens de Serviço</h2>'+osTab(cache('OS'))}
 async function verPdf(id){try{const j=await api('osPdf',{id});open(URL.createObjectURL(new Blob([Uint8Array.from(atob(j.pdf),c=>c.charCodeAt(0))],{type:'application/pdf'})))}catch(e){toast(e.message)}}
 let PC,PU,FT=[];
+const dlg=x=>{$('#dlg').innerHTML='<div class="card" style="max-width:440px;margin:10vh auto;background:#fff">'+x+'<div class="row"><button class="btn sec" onclick="$(\'#dlg\').style.display=\'none\'">Fechar</button></div></div>';$('#dlg').style.display='block'};
+async function enviar(id){
+ if(!navigator.onLine)return toast('Requer internet');
+ try{const j=await api('linkCriar',{id}),o=cache('OS').find(x=>x.ID_OS===id)||{},c=cache('Clientes').find(x=>x.ID_Cliente===o.ID_Cliente)||{};
+  const url=location.href.split('#')[0].replace(/[^\/]*$/,'')+'cliente.html#t='+j.token+'&u='+encodeURIComponent(S.api),num=id.split('-').slice(1).join('-');
+  const msg=`Olá! Segue a Ordem de Serviço N° ${num} (${o.Empresa_Nome||''}) para sua conferência e assinatura:\n${url}`;
+  let f=String(c.Fone||'').replace(/\D/g,'');if(f&&f.length<=11)f='55'+f;
+  window.LK=url;
+  dlg(`<b>OS N° ${num}</b><p class="soon">Link válido por ${j.dias} dias.</p><div class="row">
+   <a class="btn" target="_blank" href="https://wa.me/${f}?text=${encodeURIComponent(msg)}">WhatsApp</a>
+   <a class="btn" href="mailto:${o.Email_Cliente||''}?subject=${encodeURIComponent('OS N° '+num)}&body=${encodeURIComponent(msg)}">E-mail</a>
+   <a class="btn sec" target="_blank" href="${url}">Ver neste aparelho</a>
+   <button class="btn sec" onclick="navigator.clipboard.writeText(window.LK).then(()=>toast('Link copiado'))">Copiar link</button></div>`)
+ }catch(e){toast(e.message)}}
 function pad(c){const x=c.getContext('2d');let d=0,e=1;x.lineWidth=3;x.lineCap='round';c.style.touchAction='none';
  const p=v=>{const r=c.getBoundingClientRect();return[(v.clientX-r.left)*c.width/r.width,(v.clientY-r.top)*c.height/r.height]};
  c.onpointerdown=v=>{d=1;e=0;c.setPointerCapture(v.pointerId);x.beginPath();x.moveTo(...p(v))};

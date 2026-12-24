@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ordem de Serviço</title><link rel="icon" href="logo.jpg">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--g:#2DB56E;--gd:#0E9444;--gray:#6D6E71;--txt:#414042;--ice:#E4F3EC;--empty:#ECEDEE;--line:#D9DBDC}
+*{box-sizing:border-box}body{margin:0;background:#fff;color:var(--txt);font:15px Nunito,Arial,sans-serif}
+header{padding:10px 16px;border-bottom:3px solid var(--g)}header img{height:56px}main{max-width:720px;margin:0 auto;padding:16px 14px 50px}
+h2{color:var(--gd);margin:6px 0 4px}.card{border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+.k{font-size:12px;font-weight:800;color:var(--gray)}.v{margin:0 0 10px}table{width:100%;border-collapse:collapse;font-size:14px}th{background:var(--gd);color:#fff;text-align:left;padding:6px}td{padding:6px;border-bottom:1px solid var(--line)}
+.fld{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--empty);font:inherit}.fld.f{background:var(--ice);border-color:#B9DFCB}
+.btn{border:0;border-radius:8px;padding:12px 18px;font:800 15px Nunito;cursor:pointer;background:var(--g);color:#fff}.btn.sec{background:#fff;color:var(--gd);border:2px solid var(--g)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}.ok{background:var(--ice);color:var(--gd);font-weight:800}
+</style></head><body><header><img src="logo.jpg" alt=""></header><main id="m"><p>Carregando…</p></main>
+<script>
+const P=new URLSearchParams(location.hash.slice(1)),T=P.get('t'),API=P.get('u'),$=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const R=x=>'R$ '+Number(x||0).toFixed(2).replace('.',',');
+async function api(action,d={}){const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action,token:T,...d})});
+ let j;try{j=await r.json()}catch(_){throw new Error('Não foi possível carregar. Tente novamente.')}if(!j.ok)throw new Error(j.erro);return j}
+let D,PD;
+(async()=>{try{if(!T||!API)throw new Error('Link incompleto');D=await api('linkVer');draw()}catch(e){$('#m').innerHTML='<div class="card">'+esc(e.message)+'</div>'}})();
+function draw(){const o=D.os;
+ $('#m').innerHTML=`<h2>${esc(o.Empresa_Nome)}</h2><div class="k">CNPJ ${esc(o.Empresa_CNPJ)}</div><h2 style="margin-top:14px">OS N° ${esc(o.num)} / ${esc(o.Tipo)}</h2>
+ <div class="card"><div class="k">Cliente</div><p class="v">${esc(o.Cliente)}</p><div class="k">Equipamento</div><p class="v">${esc(o.Equipamento)} · Serial ${esc(o.Serial)}</p>
+ <div class="k">Motivo do chamado</div><p class="v">${esc(o.Motivo)}</p><div class="k">Descrição do atendimento</div><p class="v">${esc(o.Descricao)}</p>
+ ${D.itens.length?'<table><tr><th>Descrição</th><th>Qtd</th><th>R$ Total</th></tr>'+D.itens.map(i=>`<tr><td>${esc(i.Descricao)}</td><td>${esc(i.Qtd)}</td><td>${R(i.Qtd*i.Valor_Unit)}</td></tr>`).join('')+'</table>':''}
+ <p><b>Mão de obra:</b> ${R(o.Mao)} · <b>Total: ${R(o.Total)}</b></p>
+ <p class="k">Assinatura do técnico ${esc(o.Tecnico)}: validada ✔</p>
+ ${D.pdf?'<button class="btn sec" onclick="verPdf()">Ver PDF completo</button>':''}</div>`+
+ (D.assinado?'<div class="card ok">Esta OS já foi assinada. Obrigado!</div>':`<div class="card"><b>Assinatura do cliente</b><br><br><div class="k">Seu nome</div><input class="fld" id="nm" placeholder=" " oninput="this.classList.toggle('f',this.value!=='')"><br><br>
+ <canvas id="pc" width="600" height="220" style="width:100%;border:2px dashed var(--g);border-radius:10px;background:#fff"></canvas>
+ <div class="row"><button class="btn sec" onclick="PD.clear()">Limpar</button><button class="btn" onclick="assinar()">Assinar e confirmar</button></div></div>`);
+ if(!D.assinado)PD=pad($('#pc'))}
+function verPdf(){open(URL.createObjectURL(new Blob([Uint8Array.from(atob(D.pdf),c=>c.charCodeAt(0))],{type:'application/pdf'})))}
+async function assinar(){const png=PD.png(),nome=$('#nm').value.trim();if(!nome||!png)return alert('Informe seu nome e assine no quadro.');
+ try{await api('linkAssinar',{nome,png,dispositivo:navigator.userAgent.slice(0,120)});$('#m').innerHTML='<div class="card ok">Assinatura registrada com sucesso. Obrigado!</div>'}catch(e){alert(e.message)}}
+function pad(c){const x=c.getContext('2d');let d=0,e=1;x.lineWidth=3;x.lineCap='round';c.style.touchAction='none';
+ const p=v=>{const r=c.getBoundingClientRect();return[(v.clientX-r.left)*c.width/r.width,(v.clientY-r.top)*c.height/r.height]};
+ c.onpointerdown=v=>{d=1;e=0;c.setPointerCapture(v.pointerId);x.beginPath();x.moveTo(...p(v))};c.onpointermove=v=>{if(d){x.lineTo(...p(v));x.stroke()}};c.onpointerup=()=>d=0;
+ return{clear(){x.clearRect(0,0,c.width,c.height);e=1},png:()=>e?'':c.toDataURL('image/png')}}
+</script></body></html>
