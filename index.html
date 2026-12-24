@@ -39,7 +39,7 @@ td{padding:8px;border-bottom:1px solid var(--line)}tr.cl{cursor:pointer}tr.cl:ho
 </section>
 
 <div id="app" class="hide">
-<header><img src="logo.jpg" alt="DiagOS"><span class="sp"></span><span id="pill" class="pill">Online</span><span id="quem"></span><button class="btn sec" onclick="sair()">Sair</button></header>
+<header><img src="logo.jpg" alt="DiagOS"><span class="sp"></span><span id="pill" class="pill">Online</span><span id="quem"></span><button class="btn sec" onclick="trocarSenhaUI(false)">Minha senha</button><button class="btn sec" onclick="sair()">Sair</button></header>
 <nav id="nav"></nav><main id="main"></main></div>
 <div id="dlg" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);padding:12px;z-index:9"></div>
 <div id="toast"></div>
@@ -95,7 +95,7 @@ async function gravar(ent,rec){
 function pill(){const p=$('#pill'),n=fila().length,on=navigator.onLine;p.className='pill'+(on?'':' off');p.textContent=(on?'Online':'Offline')+(n?` · ${n} pendente(s)`:'')}
 
 function iniciar(){$('#login').classList.add('hide');$('#app').classList.remove('hide');$('#quem').textContent=S.user.Nome;
-  $('#nav').innerHTML=ABAS.map(([k,n])=>`<button data-k="${k}" onclick="S.aba='${k}';render()">${n}</button>`).join('');pill();render();atualizar()}
+  $('#nav').innerHTML=ABAS.map(([k,n])=>`<button data-k="${k}" onclick="S.aba='${k}';S.users=null;S.edit=null;S.uedit=null;render()">${n}</button>`).join('');pill();render();if(S.user.Trocar_Senha==='Sim')trocarSenhaUI(true);else atualizar()}
 function render(){
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.k===S.aba));
   const v={home,os,cad,ext,adm,nova,agenda}[S.aba]();$('#main').innerHTML=v;marcar();if(S.aba==='nova')initNova();if(S.aba==='agenda')initAgenda();if(S.aba==='ext')PU=pad($('#pu'));
@@ -112,7 +112,7 @@ function osTab(L){return `<div class="card tw"><table><tr><th>OS</th><th>Abertur
 function os(){return '<h2>Ordens de Serviço</h2>'+osTab(cache('OS'))}
 async function verPdf(id){try{const j=await api('osPdf',{id});open(URL.createObjectURL(new Blob([Uint8Array.from(atob(j.pdf),c=>c.charCodeAt(0))],{type:'application/pdf'})))}catch(e){toast(e.message)}}
 let PC,PU,FT=[];
-const dlg=x=>{$('#dlg').innerHTML='<div class="card" style="max-width:440px;margin:10vh auto;background:#fff">'+x+'<div class="row"><button class="btn sec" onclick="$(\'#dlg\').style.display=\'none\'">Fechar</button></div></div>';$('#dlg').style.display='block'};
+const dlg=(x,nc)=>{$('#dlg').innerHTML='<div class="card" style="max-width:440px;margin:10vh auto;background:#fff">'+x+(nc?'':'<div class="row"><button class="btn sec" onclick="$(\'#dlg\').style.display=\'none\'">Fechar</button></div>')+'</div>';$('#dlg').style.display='block'};
 async function enviar(id){
  if(!navigator.onLine)return toast('Requer internet');
  try{const j=await api('linkCriar',{id}),o=cache('OS').find(x=>x.ID_OS===id)||{},c=cache('Clientes').find(x=>x.ID_Cliente===o.ID_Cliente)||{};
@@ -208,7 +208,35 @@ function salvarOS(){
  const q=fila();q.push({tmp:o.tmp,entidade:'OS',registro:o});try{LS.dq=JSON.stringify(q)}catch(_){return toast('Memória do aparelho cheia: sincronize as OS pendentes antes de criar outra')}pill();S.pre=null;S.aba='os';render();
  navigator.onLine?sincronizar().then(atualizar).catch(e=>toast(e.message)):toast('Sem internet: OS salva no aparelho');
 }
-function adm(){return S.user.Perfil==='Gestor'?soon('Área Administrativa'):'<h2>Área Administrativa</h2><div class="card">Acesso restrito a gestores.</div>'}
+function adm(){
+ if(S.user.Perfil!=='Gestor')return '<h2>Área Administrativa</h2><div class="card">Acesso restrito a gestores.</div>';
+ if(!S.users){carregarUsers();return '<h2>Área Administrativa</h2><p class="soon">Carregando…</p>'}
+ const rows=S.users.map(u=>`<tr><td>${esc(u.Nome)}</td><td>${esc(u.Login)}</td><td>${esc(u.Perfil)}</td><td>${esc(u.CREA_CONFEA)}</td><td>${esc(u.Email)}</td><td>${u.Assinatura?'✔':'—'}</td><td>${u.Ativo==='Sim'?'Sim':'<b>Não</b>'}</td><td>${fdt(u.Ultimo_Acesso)}</td>
+  <td><div class="row" style="margin:0"><button class="btn sec" onclick="uEdit('${u.ID_Usuario}')">Editar</button><button class="btn sec" onclick="uReset('${u.ID_Usuario}')">Redefinir senha</button><button class="btn sec" onclick="uDel('${u.ID_Usuario}')">Excluir</button></div></td></tr>`).join('');
+ return `<h2>Área Administrativa</h2><div class="card tw"><b>Usuários e técnicos (${S.users.length}/50)</b><table><tr><th>Nome</th><th>Login</th><th>Perfil</th><th>CREA/CONFEA</th><th>E-mail</th><th>Assinatura</th><th>Ativo</th><th>Último acesso</th><th></th></tr>${rows}</table>
+ <div class="row"><button class="btn" onclick="S.uedit={};render()">+ Novo usuário</button></div></div>${S.uedit?formUser():''}
+ <div class="card soon">Em breve aqui: senha master com frase de recuperação, avisos, vídeos, interface, logo e editor do relatório.</div>`}
+async function carregarUsers(){try{S.users=(await api('usuariosListar')).linhas}catch(e){toast(e.message);S.users=[]}render()}
+function formUser(){const r=S.uedit;return `<div class="card" id="usf"><b>${r.ID_Usuario?'Editar usuário':'Novo usuário'}</b><br><br><div class="grid">${campo('Nome','text','Nome',r.Nome||'')}${r.ID_Usuario?'':campo('Login','text','Login (sem espaços)','')}${campo('CREA_CONFEA','text','CREA/CONFEA (opcional)',r.CREA_CONFEA||'')}${campo('Email','email','E-mail',r.Email||'')}
+ <div><label>Perfil</label><select class="fld f" data-n="Perfil">${['Técnico','Gestor'].map(p=>`<option ${p===(r.Perfil||'Técnico')?'selected':''}>${p}</option>`).join('')}</select></div>
+ ${r.ID_Usuario?`<div><label>Ativo</label><select class="fld f" data-n="Ativo">${['Sim','Não'].map(p=>`<option ${p===r.Ativo?'selected':''}>${p}</option>`).join('')}</select></div>`:''}</div>
+ <div class="row"><button class="btn" onclick="uSalvar()">${r.ID_Usuario?'Salvar':'Criar usuário'}</button><button class="btn sec" onclick="S.uedit=null;render()">Cancelar</button></div></div>`}
+const uById=id=>(S.users||[]).find(u=>u.ID_Usuario===id);
+function uEdit(id){S.uedit=uById(id);render()}
+async function uSalvar(){const rec={...S.uedit};document.querySelectorAll('#usf [data-n]').forEach(i=>rec[i.dataset.n]=i.value.trim());
+ if(!rec.Nome)return toast('Preencha o nome');if(!rec.ID_Usuario&&!/^[a-z0-9._-]{3,30}$/i.test(rec.Login||''))return toast('Login: 3 a 30 caracteres, sem espaços');
+ try{const j=await api('usuarioSalvar',{registro:rec});S.uedit=null;S.users=null;if(j.senha)senhaDlg(rec.Nome,j.senha);else toast('Salvo');render()}catch(e){toast(e.message)}}
+async function uReset(id){const u=uById(id);if(!confirm('Gerar nova senha provisória para '+u.Nome+'? A senha atual deixa de valer e ele será desconectado.'))return;
+ try{const j=await api('usuarioResetSenha',{id});S.users=null;senhaDlg(u.Nome,j.senha);render()}catch(e){toast(e.message)}}
+async function uDel(id){const u=uById(id);if(!confirm('Excluir '+u.Nome+'? Esta ação não pode ser desfeita.'))return;
+ try{await api('usuarioExcluir',{id});S.users=null;toast('Usuário excluído');render()}catch(e){toast(e.message)}}
+function senhaDlg(n,s){window.SP=s;dlg(`<b>Senha provisória de ${esc(n)}</b><p style="font:800 22px monospace;background:var(--ice);padding:10px;border-radius:8px;text-align:center">${esc(s)}</p><p class="soon">Mostrada somente agora. Informe ao usuário por um canal seguro; ele será obrigado a criar uma nova senha no primeiro acesso.</p><div class="row"><button class="btn" onclick="navigator.clipboard.writeText(window.SP).then(()=>toast('Senha copiada'))">Copiar</button></div>`)}
+function trocarSenhaUI(f){dlg(`<b>${f?'Defina uma nova senha para continuar':'Trocar minha senha'}</b><br><br><label>Senha atual${f?' (provisória)':''}</label><input class="fld" id="sa" type="password" placeholder=" " autocomplete="current-password"><br><br>
+ <label>Nova senha (mín. 8 caracteres, com letras e números)</label><input class="fld" id="sn" type="password" placeholder=" " autocomplete="new-password"><br><br><label>Repita a nova senha</label><input class="fld" id="sr" type="password" placeholder=" " autocomplete="new-password">
+ <div class="row"><button class="btn" onclick="trocarSenha()">Salvar senha</button></div>`,f)}
+async function trocarSenha(){const a=$('#sa').value,n=$('#sn').value;
+ if(n!==$('#sr').value)return toast('As senhas novas não conferem');if(n.length<8||!/[A-Za-z]/.test(n)||!/\d/.test(n))return toast('Mínimo 8 caracteres, com letras e números');
+ try{await api('trocarSenha',{atual:a,nova:n});S.user.Trocar_Senha='Não';LS.dg_user=JSON.stringify(S.user);$('#dlg').style.display='none';toast('Senha alterada');atualizar()}catch(e){toast(e.message)}}
 function cad(){
   const e=S.sub,s=SC[e],r=S.edit||{};
   return `<h2>Cadastro</h2><div class="sub">${Object.keys(SC).filter(k=>!SC[k].hide).map(k=>`<button class="${k===e?'on':''}" onclick="S.sub='${k}';S.edit=null;render()">${SC[k].t}</button>`).join('')}</div>
