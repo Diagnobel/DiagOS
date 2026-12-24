@@ -28,6 +28,7 @@ td{padding:8px;border-bottom:1px solid var(--line)}tr.cl{cursor:pointer}tr.cl:ho
 .sub button.on{background:var(--g);color:#fff}.hide{display:none}.soon{color:var(--gray);font-style:italic}
 #login{max-width:360px;margin:50px auto}#login img{display:block;width:60%;max-width:220px;margin:0 auto 18px}#msg{color:#b3261e;min-height:20px;font-weight:600}
 #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--gd);color:#fff;padding:10px 18px;border-radius:99px;display:none;font-weight:800}
+tr.on>td{background:var(--ice)}tr.acts td{background:#F6FBF8;border-bottom:1px solid var(--line)}
 </style></head><body>
 
 <section id="login" class="card">
@@ -95,7 +96,7 @@ async function gravar(ent,rec){
 function pill(){const p=$('#pill'),n=fila().length,on=navigator.onLine;p.className='pill'+(on?'':' off');p.textContent=(on?'Online':'Offline')+(n?` · ${n} pendente(s)`:'')}
 
 function iniciar(){$('#login').classList.add('hide');$('#app').classList.remove('hide');$('#quem').textContent=S.user.Nome;
-  $('#nav').innerHTML=ABAS.map(([k,n])=>`<button data-k="${k}" onclick="S.aba='${k}';S.users=null;S.edit=null;S.uedit=null;render()">${n}</button>`).join('');pill();render();if(S.user.Trocar_Senha==='Sim')trocarSenhaUI(true);else atualizar()}
+  $('#nav').innerHTML=ABAS.map(([k,n])=>`<button data-k="${k}" onclick="S.aba='${k}';S.users=null;S.edit=null;S.uedit=null;S.open=null;render()">${n}</button>`).join('');pill();render();if(S.user.Trocar_Senha==='Sim')trocarSenhaUI(true);else atualizar()}
 function render(){
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.k===S.aba));
   const v={home,os,cad,ext,adm,nova,agenda}[S.aba]();$('#main').innerHTML=v;marcar();if(S.aba==='nova')initNova();if(S.aba==='agenda')initAgenda();if(S.aba==='ext')PU=pad($('#pu'));
@@ -140,11 +141,12 @@ const fdt=s=>s?new Date(s).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'
 const nomeC=id=>(cache('Clientes').find(c=>c.ID_Cliente===id)||{}).Nome||'';
 const nomeE=id=>{const e=cache('Equipamentos').find(x=>x.ID_Equipamento===id)||{};return e.Instrumento?e.Instrumento+' · '+(e.Serial||''):''};
 const nomeT=id=>(JSON.parse(LS.dg_tec||'[]').find(t=>t.ID_Usuario===id)||{}).Nome||id||'';
+function tg(tr){const id=tr.dataset.id;S.open=S.open===id?null:id;render()}
 function chamadosHome(){
  const G=S.user.Perfil==='Gestor',L=cache('Chamados').filter(c=>['Agendado','Reagendado'].includes(c.Status)&&(G||c.ID_Tecnico===S.user.ID_Usuario)).sort((a,b)=>new Date(a.DataHora_Agendada)-new Date(b.DataHora_Agendada));
- return `<div class="card tw"><b>Chamados agendados</b><table><tr><th>Data/hora</th><th>Cliente</th><th>Equipamento</th><th>Técnico</th><th>Motivo</th><th></th></tr>`+
- (L.map(c=>`<tr><td>${fdt(c.DataHora_Agendada)}${c.Status==='Reagendado'?' <span class="pill">reagendado</span>':''}${new Date(c.DataHora_Agendada)<new Date()?' <span class="pill off">atrasado</span>':''}</td><td>${esc(nomeC(c.ID_Cliente))}</td><td>${esc(nomeE(c.ID_Equipamento))}</td><td>${esc(nomeT(c.ID_Tecnico))}</td><td>${esc(c.Motivo)}</td>
-  <td><div class="row" style="margin:0"><button class="btn" onclick="iniciarOS('${c.ID_Chamado}')">Iniciar OS</button>${G?`<button class="btn sec" onclick="editarCh('${c.ID_Chamado}')">Reagendar / Trocar técnico</button><button class="btn sec" onclick="cancelarCh('${c.ID_Chamado}')">Cancelar</button>`:''}</div></td></tr>`).join('')||'<tr><td colspan="6" class="soon">Nenhum chamado agendado.</td></tr>')+'</table></div>'}
+ return `<div class="card tw"><b>Chamados agendados</b><table><tr><th>Data/hora</th><th>Cliente</th><th>Equipamento</th><th>Técnico</th><th>Motivo</th></tr>`+
+ (L.map(c=>{const op=S.open===c.ID_Chamado;return `<tr class="cl${op?' on':''}" data-id="${c.ID_Chamado}" onclick="tg(this)"><td>${fdt(c.DataHora_Agendada)}${c.Status==='Reagendado'?' <span class="pill">reagendado</span>':''}${new Date(c.DataHora_Agendada)<new Date()?' <span class="pill off">atrasado</span>':''}</td><td>${esc(nomeC(c.ID_Cliente))}</td><td>${esc(nomeE(c.ID_Equipamento))}</td><td>${esc(nomeT(c.ID_Tecnico))}</td><td>${esc(c.Motivo)}</td></tr>
+  <tr class="acts${op?'':' hide'}"><td colspan="5"><div class="row" style="margin:0"><button class="btn" onclick="iniciarOS('${c.ID_Chamado}')">Iniciar OS</button>${G?`<button class="btn sec" onclick="editarCh('${c.ID_Chamado}')">Reagendar / Trocar técnico</button><button class="btn sec" onclick="cancelarCh('${c.ID_Chamado}')">Cancelar</button>`:''}</div></td></tr>`}).join('')||'<tr><td colspan="5" class="soon">Nenhum chamado agendado.</td></tr>')+'</table>'+(L.length?'<p class="soon" style="margin:8px 0 0">Clique em um chamado para ver as ações.</p>':'')+'</div>'}
 const chById=id=>cache('Chamados').find(c=>c.ID_Chamado===id);
 function iniciarOS(id){S.pre=chById(id);S.aba='nova';render()}
 function editarCh(id){S.edit=chById(id);S.aba='agenda';render()}
@@ -211,9 +213,9 @@ function salvarOS(){
 function adm(){
  if(S.user.Perfil!=='Gestor')return '<h2>Área Administrativa</h2><div class="card">Acesso restrito a gestores.</div>';
  if(!S.users){carregarUsers();return '<h2>Área Administrativa</h2><p class="soon">Carregando…</p>'}
- const rows=S.users.map(u=>`<tr><td>${esc(u.Nome)}</td><td>${esc(u.Login)}</td><td>${esc(u.Perfil)}</td><td>${esc(u.CREA_CONFEA)}</td><td>${esc(u.Email)}</td><td>${u.Assinatura?'✔':'—'}</td><td>${u.Ativo==='Sim'?'Sim':'<b>Não</b>'}</td><td>${fdt(u.Ultimo_Acesso)}</td>
-  <td><div class="row" style="margin:0"><button class="btn sec" onclick="uEdit('${u.ID_Usuario}')">Editar</button><button class="btn sec" onclick="uReset('${u.ID_Usuario}')">Redefinir senha</button><button class="btn sec" onclick="uDel('${u.ID_Usuario}')">Excluir</button></div></td></tr>`).join('');
- return `<h2>Área Administrativa</h2><div class="card tw"><b>Usuários e técnicos (${S.users.length}/50)</b><table><tr><th>Nome</th><th>Login</th><th>Perfil</th><th>CREA/CONFEA</th><th>E-mail</th><th>Assinatura</th><th>Ativo</th><th>Último acesso</th><th></th></tr>${rows}</table>
+ const rows=S.users.map(u=>{const op=S.open===u.ID_Usuario;return `<tr class="cl${op?' on':''}" data-id="${u.ID_Usuario}" onclick="tg(this)"><td>${esc(u.Nome)}</td><td>${esc(u.Login)}</td><td>${esc(u.Perfil)}</td><td>${esc(u.CREA_CONFEA)}</td><td>${esc(u.Email)}</td><td>${u.Assinatura?'✔':'—'}</td><td>${u.Ativo==='Sim'?'Sim':'<b>Não</b>'}</td><td>${fdt(u.Ultimo_Acesso)}</td></tr>
+  <tr class="acts${op?'':' hide'}"><td colspan="8"><div class="row" style="margin:0"><button class="btn sec" onclick="uEdit('${u.ID_Usuario}')">Editar</button><button class="btn sec" onclick="uReset('${u.ID_Usuario}')">Redefinir senha</button><button class="btn sec" onclick="uDel('${u.ID_Usuario}')">Excluir</button></div></td></tr>`}).join('');
+ return `<h2>Área Administrativa</h2><div class="card tw"><b>Usuários e técnicos (${S.users.length}/50)</b><table><tr><th>Nome</th><th>Login</th><th>Perfil</th><th>CREA/CONFEA</th><th>E-mail</th><th>Assinatura</th><th>Ativo</th><th>Último acesso</th></tr>${rows}</table><p class="soon" style="margin:8px 0 0">Clique em um usuário para ver as ações.</p>
  <div class="row"><button class="btn" onclick="S.uedit={};render()">+ Novo usuário</button></div></div>${S.uedit?formUser():''}
  <div class="card soon">Em breve aqui: senha master com frase de recuperação, avisos, vídeos, interface, logo e editor do relatório.</div>`}
 async function carregarUsers(){try{S.users=(await api('usuariosListar')).linhas}catch(e){toast(e.message);S.users=[]}render()}
