@@ -38,6 +38,9 @@ tr.on>td{background:var(--ice)}tr.acts td{background:#F6FBF8;border-bottom:1px s
 #um.open{max-height:130px;box-shadow:0 6px 18px rgba(0,0,0,.18)}
 #um button{display:block;width:100%;border:0;padding:11px 18px;font:800 13px Nunito;text-align:left;cursor:pointer;white-space:nowrap}
 #um.tec button{background:#DCEBFB;color:#1B5FAA}#um.adm button{background:#FADBD8;color:#B3261E}#um button:hover{filter:brightness(.94)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0}
+.kpi{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#F6FBF8}.kpi b{display:block;font-size:22px;color:var(--gd)}.kpi span{font-size:12px;color:var(--gray)}
+p.k{font-weight:800;color:var(--gray);font-size:13px;margin:16px 0 4px}
 </style></head><body>
 
 <section id="login" class="card">
@@ -87,7 +90,7 @@ function sair(){['dg_tok','dg_user'].forEach(k=>LS.removeItem(k));Object.keys(LS
 async function atualizar(){
   if(!navigator.onLine)return;
   try{await sincronizar();for(const e in SC)LS['dc_'+e]=JSON.stringify((await api('listar',{entidade:e})).linhas);
-      LS.dc_OS=JSON.stringify((await api('listar',{entidade:'OS'})).linhas);LS.dg_tec=JSON.stringify((await api('tecnicos')).linhas);LS.dc_Avisos=JSON.stringify((await api('avisosListar')).linhas);LS.dc_Videos=JSON.stringify((await api('videosListar')).linhas);render()}
+      LS.dc_OS=JSON.stringify((await api('listar',{entidade:'OS'})).linhas);LS.dg_tec=JSON.stringify((await api('tecnicos')).linhas);LS.dc_Atendimentos=JSON.stringify((await api('listar',{entidade:'Atendimentos'})).linhas);LS.dc_Avisos=JSON.stringify((await api('avisosListar')).linhas);LS.dc_Videos=JSON.stringify((await api('videosListar')).linhas);render()}
   catch(e){if(/Sessão/.test(e.message))sair()}
 }
 let LG='';
@@ -117,7 +120,7 @@ const soon=t=>`<h2>${t}</h2><div class="card soon">Esta área entra na próxima 
 function home(){return `<div class="row" style="align-items:center;margin:6px 0 14px"><h2 style="margin:0">Home</h2><button class="btn hb" onclick="S.pre=null;S.aba='nova';render()">+Nova O.S.</button>${S.user.Perfil==='Gestor'?`<button class="btn sec hb" onclick="S.edit=null;S.aba='agenda';render()">Agendar Chamado</button>`:''}</div>
  ${chamadosHome()}
  ${avisosHome()}
- <div class="card"><b>Dashboard</b><p class="soon">Indicadores da base — próxima etapa.</p></div>`}
+ ${dashHome()}`}
 const fd=s=>s?new Date(s).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'';
 function osTab(L){return `<div class="card tw"><table><tr><th>OS</th><th>Abertura</th><th>Fechamento</th><th>Equipamento</th><th>Serial</th><th>Cliente</th><th>Status</th></tr>`+
  (L.map(o=>{const op=S.open===o.ID_OS;return `<tr class="cl${op?' on':''}" data-id="${o.ID_OS}" onclick="tg(this)"><td>${o.ID_OS}</td><td>${fd(o.DataHora_Abertura)}</td><td>${fd(o.DataHora_Fechamento)}</td><td>${esc(o['Equipamento (auto)'])}</td><td>${esc(o['Serial (auto)'])}</td><td>${esc(o['Cliente (auto)'])}</td><td>${esc(o.Status)}</td></tr>
@@ -145,7 +148,7 @@ function pad(c){const x=c.getContext('2d');let d=0,e=1;x.lineWidth=3;x.lineCap='
  c.onpointermove=v=>{if(d){x.lineTo(...p(v));x.stroke()}};c.onpointerup=()=>d=0;
  return{clear(){x.clearRect(0,0,c.width,c.height);e=1},png:()=>e?'':c.toDataURL('image/png')}}
 const CV='<canvas id="ID" width="600" height="220" style="width:100%;max-width:600px;border:2px dashed var(--g);border-radius:10px;background:#fff"></canvas>';
-function ext(){return `<h2>Extrato Pessoal</h2><h3 style="color:var(--gd);margin:0 0 8px">Minhas OS</h3>`+osTab(cache('OS').filter(o=>o.ID_Tecnico===S.user.ID_Usuario))+`<div class="card"><b>Minha assinatura</b><p class="soon">${S.user.Assinatura?'Cadastrada. Desenhe de novo para substituir.':'Ainda não cadastrada: desenhe abaixo e salve.'}</p>${CV.replace('ID','pu')}
+function ext(){return `<h2>Extrato Pessoal</h2><h3 style="color:var(--gd);margin:0 0 8px">Minhas OS</h3>`+osTab(cache('OS').filter(o=>o.ID_Tecnico===S.user.ID_Usuario))+dashPessoal()+`<div class="card"><b>Minha assinatura</b><p class="soon">${S.user.Assinatura?'Cadastrada. Desenhe de novo para substituir.':'Ainda não cadastrada: desenhe abaixo e salve.'}</p>${CV.replace('ID','pu')}
  <div class="row"><button class="btn sec" onclick="PU.clear()">Limpar</button><button class="btn" onclick="salvarAssU()">Salvar assinatura</button></div></div>`}
 async function salvarAssU(){const p=PU.png();if(!p)return toast('Desenhe a assinatura');try{await api('assinaturaUsuario',{png:p});S.user.Assinatura=true;LS.dg_user=JSON.stringify(S.user);toast('Assinatura salva');render()}catch(e){toast(navigator.onLine?e.message:'Requer internet')}}
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -276,7 +279,7 @@ function fecharFw(){$('#fw').style.display='none';$('#fwf').src='about:blank'}
 function abrirAvisos(id,tab){const q='#'+new URLSearchParams({a:id||'',t:tab||''}).toString();
  if(/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)||innerWidth<700)return window.open('avisos.html'+q,'_blank');
  $('#fw').style.display='block';$('#fwf').src='avisos.html?embed=1'+q}
-function avisosHome(){const L=JSON.parse(LS.dc_Avisos||'[]').filter(a=>a.Ativo==='Sim').slice(0,5);
+function avisosHome(){const L=JSON.parse(LS.dc_Avisos||'[]').filter(a=>a.Ativo==='Sim').sort((a,b)=>new Date(b.DataHora_Publicacao)-new Date(a.DataHora_Publicacao)).slice(0,5);
  return `<div class="card"><b>Avisos e Atualizações:</b>`+(L.map(a=>`<div style="padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer" onclick="abrirAvisos('${a.ID_Aviso}')"><span class="${a.Tipo==='Aviso'?'pill':'pill off'}">${esc(a.Tipo)}</span> <b>${esc(a.Titulo)}</b><br><span class="soon">${fdt(a.DataHora_Publicacao)} · ${esc(a.AutorNome)}</span></div>`).join('')||'<p class="soon">Nenhum aviso no momento.</p>')+`<div class="row"><button class="btn sec hb" onclick="abrirAvisos()">Ver todos os avisos</button><button class="btn sec hb" onclick="abrirAvisos('','v')">Vídeos instrutivos</button></div></div>`}
 function lerFoto(inp){const f=inp.files[0];if(!f)return;const im=new Image();im.onload=()=>{const k=Math.min(1,1000/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);S.afoto=c.toDataURL('image/jpeg',.7);URL.revokeObjectURL(im.src);$('#afp').textContent=' ✔ foto pronta'};im.src=URL.createObjectURL(f)}
 function admAvisos(){
@@ -307,6 +310,27 @@ async function vEnviar(rec){try{await api('videoSalvar',{registro:rec});S.vedit=
 function vSalvar(){const rec={...S.vedit};document.querySelectorAll('#vdf [data-n]').forEach(i=>rec[i.dataset.n]=i.value.trim());if(!rec.Titulo||!rec.URL)return toast('Preencha título e link');if(!rec.Ativo)rec.Ativo='Sim';vEnviar(rec)}
 function vAtivo(id){const v={...vById(id)};v.Ativo=v.Ativo==='Sim'?'Não':'Sim';vEnviar(v)}
 async function vDel(id){if(!confirm('Excluir este vídeo? Não dá para desfazer.'))return;try{await api('videoExcluir',{id});S.users=null;atualizar();render()}catch(e){toast(e.message)}}
+const brl=x=>'R$ '+Number(x||0).toFixed(2).replace('.',',');
+const LSj=k=>JSON.parse(LS[k]||'[]');
+const kpi=(l,v)=>`<div class="kpi"><b>${v}</b><span>${l}</span></div>`;
+function barras(arr){const m=Math.max(1,...arr.map(a=>a[1]));return arr.map(([n,v])=>`<div style="display:flex;align-items:center;gap:8px;margin:5px 0"><span style="width:130px;font-size:12px;color:var(--gray)">${esc(n)}</span><div style="flex:1;background:var(--empty);border-radius:6px"><div style="width:${v/m*100}%;background:var(--g);height:16px;border-radius:6px;min-width:${v?4:0}px"></div></div><b style="width:36px;text-align:right">${v}</b></div>`).join('')||'<p class="soon">Sem dados no período.</p>'}
+function colunas(arr){const m=Math.max(1,...arr.map(a=>a[1]));return '<div style="display:flex;align-items:flex-end;gap:10px;padding-top:6px">'+arr.map(([n,v])=>`<div style="flex:1;text-align:center"><b style="font-size:12px">${v}</b><div style="background:var(--g);border-radius:6px 6px 0 0;height:${Math.round(v/m*100)}px;min-height:${v?3:0}px"></div><span style="font-size:11px;color:var(--gray)">${n}</span></div>`).join('')+'</div>'}
+function meses6(L,campo){const r=[];for(let i=5;i>=0;i--){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-i);const k=d.getFullYear()*12+d.getMonth();r.push([d.toLocaleDateString('pt-BR',{month:'short'}).replace('.',''),L.filter(o=>{const x=new Date(o[campo]);return x.getFullYear()*12+x.getMonth()===k}).length])}return r}
+function grupo(L,f){const m={};L.forEach(o=>{const k=f(o)||'—';m[k]=(m[k]||0)+1});return Object.entries(m).sort((a,b)=>b[1]-a[1])}
+function perSel(){const p=S.per===undefined?30:S.per;return `<select class="fld f" style="width:auto" onchange="S.per=+this.value;render()">${[[30,'Últimos 30 dias'],[90,'Últimos 90 dias'],[365,'Últimos 12 meses'],[0,'Todo o período']].map(([v,t])=>`<option value="${v}"${p===v?' selected':''}>${t}</option>`).join('')}</select>`}
+function dashCalc(OSL,ATL){const per=S.per===undefined?30:S.per,ini=per?Date.now()-per*864e5:0,fech=o=>['Concluída','Assinada pelo cliente','Faturada'].includes(o.Status);
+ return{P:OSL.filter(o=>new Date(o.DataHora_Abertura)>=ini),fech,hs:ATL.filter(a=>new Date(a.Data)>=ini).reduce((s,a)=>s+(+a.Horas||0),0),em:OSL.filter(o=>['Aberta','Em atendimento','Aguardando peça'].includes(o.Status)).length}}
+function dashHome(){const G=S.user.Perfil==='Gestor',O=LSj('dc_OS'),c=dashCalc(O,LSj('dc_Atendimentos')),conc=c.P.filter(c.fech),
+ ch=cache('Chamados').filter(x=>['Agendado','Reagendado'].includes(x.Status)&&(G||x.ID_Tecnico===S.user.ID_Usuario));
+ return `<div class="card"><div class="row" style="margin:0;align-items:center"><b style="flex:1">Dashboard</b>${perSel()}</div>
+ <div class="kpis">${kpi('OS abertas no período',c.P.length)}${kpi('OS concluídas',conc.length)}${kpi('OS em aberto agora',c.em)}${kpi('Chamados agendados',ch.length)}${kpi('Horas de atendimento',c.hs.toFixed(1).replace('.',','))}${G?kpi('Valor das OS concluídas',brl(conc.reduce((s,o)=>s+(+o.Valor_Total||0),0))):''}${kpi('Clientes',cache('Clientes').length)}${kpi('Equipamentos',cache('Equipamentos').length)}</div>
+ <p class="k">OS por mês (últimos 6 meses)</p>${colunas(meses6(O,'DataHora_Abertura'))}<p class="k">OS por tipo no período</p>${barras(grupo(c.P,o=>o.Tipo))}<p class="k">OS por situação (total)</p>${barras(grupo(O,o=>o.Status))}
+ ${G?`<p class="k">OS por técnico no período</p>${barras(grupo(c.P,o=>nomeT(o.ID_Tecnico)))}`:''}</div>`}
+function dashPessoal(){const me=S.user.ID_Usuario,O=LSj('dc_OS').filter(o=>o.ID_Tecnico===me),c=dashCalc(O,LSj('dc_Atendimentos').filter(a=>a.ID_Tecnico===me)),conc=c.P.filter(c.fech),
+ ch=cache('Chamados').filter(x=>['Agendado','Reagendado'].includes(x.Status)&&x.ID_Tecnico===me);
+ return `<div class="card"><div class="row" style="margin:0;align-items:center"><b style="flex:1">Meu desempenho</b>${perSel()}</div>
+ <div class="kpis">${kpi('Minhas OS no período',c.P.length)}${kpi('Concluídas',conc.length)}${kpi('Em aberto agora',c.em)}${kpi('Chamados agendados para mim',ch.length)}${kpi('Minhas horas de atendimento',c.hs.toFixed(1).replace('.',','))}${kpi('Assinadas pelo cliente',c.P.filter(o=>o.Status==='Assinada pelo cliente').length)}</div>
+ <p class="k">Minhas OS por mês (6 meses)</p>${colunas(meses6(O,'DataHora_Abertura'))}<p class="k">Minhas OS por tipo no período</p>${barras(grupo(c.P,o=>o.Tipo))}</div>`}
 function mu(e){if(e)e.stopPropagation();$('#um').classList.toggle('open')}
 document.addEventListener('click',()=>$('#um').classList.remove('open'));
 function refrescar(){if(S.token&&navigator.onLine&&['home','os','ext'].includes(S.aba))atualizar()} // não interrompe formulários em preenchimento
