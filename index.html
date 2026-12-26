@@ -39,11 +39,11 @@ tr.on>td{background:var(--ice)}tr.acts td{background:#F6FBF8;border-bottom:1px s
 .umenu{position:relative}
 .usr{display:flex;flex-direction:column;align-items:stretch;gap:4px;text-align:center}.usr .pill{display:block}
 .who{border:0;border-radius:99px;padding:3px 10px;font:800 12px Nunito;cursor:pointer;width:100%}
-.who.tec{background:#DCEBFB;color:#1B5FAA}.who.adm{background:#FADBD8;color:#B3261E}.who.ger{background:#E6DCF5;color:#5B2C9F}
+.who.tec{background:#DCEBFB;color:#1B5FAA}.who.adm{background:#FADBD8;color:#B3261E}.who.ger{background:#E6DCF5;color:#5B2C9F}.who.root{background:#111;color:#D4AF37}
 #um{position:absolute;right:0;top:calc(100% + 6px);min-width:100%;z-index:8;border-radius:12px;overflow:hidden;max-height:0;transition:max-height .2s ease}
 #um.open{max-height:170px;box-shadow:0 6px 18px rgba(0,0,0,.18)}
 #um button{display:block;width:100%;border:0;padding:11px 18px;font:800 13px Nunito;text-align:left;cursor:pointer;white-space:nowrap}
-#um.tec button{background:#DCEBFB;color:#1B5FAA}#um.adm button{background:#FADBD8;color:#B3261E}#um.ger button{background:#E6DCF5;color:#5B2C9F}#um button:hover{filter:brightness(.94)}
+#um.tec button{background:#DCEBFB;color:#1B5FAA}#um.adm button{background:#FADBD8;color:#B3261E}#um.ger button{background:#E6DCF5;color:#5B2C9F}#um.root button{background:#111;color:#D4AF37}#um.root button:hover{filter:brightness(1.6)}#um button:hover{filter:brightness(.94)}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0}
 .kpi{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#F6FBF8}.kpi b{display:block;font-size:22px;color:var(--gd)}.kpi span{font-size:12px;color:var(--gray)}
 p.k{font-weight:800;color:var(--gray);font-size:13px;margin:16px 0 4px}
@@ -78,7 +78,7 @@ const SC={ // esquemas dos cadastros
  Pecas_Servicos:{t:'Peças e Serviços',k:'ID_Catalogo',cols:['ID_Catalogo','Descricao','Tipo','Valor_Padrao'],f:[['Descricao','text','Descrição'],['Tipo','opt:Peça,Serviço'],['Codigo','text','Código'],['Unidade','opt:un,h,kit,serviço'],['Valor_Padrao','number','Valor padrão (R$)'],['Ativo','opt:Sim,Não']]}
 };
 const ABAS=[['home','Home'],['os','Ordens de Serviço'],['cad','Cadastro'],['ext','Extrato Pessoal'],['adm','Administração'],['aud','Auditoria']];
-const PF=()=>S.user.Perfil,ehGestao=()=>['Administrador','Gestor','Gerente'].includes(PF()),ehAdm=()=>PF()==='Administrador',podeUsuarios=()=>['Administrador','Gestor'].includes(PF()),podeAgendar=podeUsuarios;
+const PF=()=>S.user.Perfil,ehGestao=()=>['Administrador','Gestor','Gerente'].includes(PF()),ehAdm=()=>PF()==='Administrador',podeUsuarios=()=>['Administrador','Gestor'].includes(PF()),podeAgendar=ehGestao;
 const perfilDe=id=>(JSON.parse(LS.dg_tec||'[]').find(t=>t.ID_Usuario===id)||{}).Perfil;
 const cache=e=>JSON.parse(LS['dc_'+e]||'[]'), fila=()=>JSON.parse(LS.dq||'[]');
 const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2600)};
@@ -120,7 +120,7 @@ async function gravar(ent,rec){
 }
 function pill(){const p=$('#pill'),n=fila().length,on=navigator.onLine;p.className='pill'+(on?'':' off');p.textContent=(on?'Online':'Offline')+(n?` · ${n} pendente(s)`:'')}
 
-function iniciar(){$('#login').classList.add('hide');$('#app').classList.remove('hide');{const c=PF()==='Técnico'?'tec':PF()==='Gerente'?'ger':'adm';$('#quem').textContent=String(S.user.Nome||'').trim().split(/\s+/)[0]+' ▾';$('#quem').className='who '+c;$('#um').className=c}
+function iniciar(){$('#login').classList.add('hide');$('#app').classList.remove('hide');{const c=PF()==='Técnico'?'tec':PF()==='Gerente'?'ger':PF()==='Administrador'?'root':'adm';$('#quem').textContent=String(S.user.Nome||'').trim().split(/\s+/)[0]+' ▾';$('#quem').className='who '+c;$('#um').className=c}
   $('#nav').innerHTML=ABAS.filter(([k])=>!['aud','adm'].includes(k)||ehGestao()).map(([k,n])=>`<button data-k="${k}" onclick="S.aba='${k}';S.users=null;S.edit=null;S.eos=null;S.uedit=null;S.aedit=null;S.vedit=null;S.open=null;S.mst=null;S.msp=null;render()">${n}</button>`).join('');pill();render();if(S.user.Trocar_Senha==='Sim')trocarSenhaUI(true);else atualizar()}
 function render(){
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.k===S.aba));
