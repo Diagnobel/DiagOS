@@ -29,6 +29,7 @@ td{padding:8px;border-bottom:1px solid var(--line)}tr.cl{cursor:pointer}tr.cl:ho
 #login{max-width:360px;margin:50px auto}#login img{display:block;width:60%;max-width:220px;margin:0 auto 18px}#msg{color:#b3261e;min-height:20px;font-weight:600}
 #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--gd);color:#fff;padding:10px 18px;border-radius:99px;display:none;font-weight:800}
 tr.on>td{background:var(--ice)}tr.acts td{background:#F6FBF8;border-bottom:1px solid var(--line)}
+.btn.hb{padding:12px 16px;font-size:12px}
 </style></head><body>
 
 <section id="login" class="card">
@@ -102,14 +103,14 @@ function render(){
   const v={home,os,cad,ext,adm,nova,agenda}[S.aba]();$('#main').innerHTML=v;marcar();if(S.aba==='nova')initNova();if(S.aba==='agenda')initAgenda();if(S.aba==='ext')PU=pad($('#pu'));
 }
 const soon=t=>`<h2>${t}</h2><div class="card soon">Esta área entra na próxima etapa.</div>`;
-function home(){return `<h2>Home</h2>
- <div class="card"><b>Avisos e últimas atualizações</b><p class="soon">Os avisos cadastrados na Administração aparecerão aqui.</p></div>
- <div class="row"><button class="btn big" onclick="S.pre=null;S.aba='nova';render()">+ Nova Ordem de Serviço</button>${S.user.Perfil==='Gestor'?`<button class="btn big sec" onclick="S.edit=null;S.aba='agenda';render()">Agendar Chamado</button>`:''}</div>
- <div style="margin-top:16px">${chamadosHome()}</div>
+function home(){return `<div class="row" style="align-items:center;margin:6px 0 14px"><h2 style="margin:0">Home</h2><button class="btn hb" onclick="S.pre=null;S.aba='nova';render()">+Nova O.S.</button>${S.user.Perfil==='Gestor'?`<button class="btn sec hb" onclick="S.edit=null;S.aba='agenda';render()">Agendar Chamado</button>`:''}</div>
+ ${chamadosHome()}
+ <div class="card"><b>Avisos e Atualizações:</b><p class="soon">Os avisos cadastrados na Administração aparecerão aqui.</p></div>
  <div class="card"><b>Dashboard</b><p class="soon">Indicadores da base — próxima etapa.</p></div>`}
 const fd=s=>s?new Date(s).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'';
-function osTab(L){return `<div class="card tw"><table><tr><th>OS</th><th>Abertura</th><th>Fechamento</th><th>Equipamento</th><th>Serial</th><th>Cliente</th><th>Status</th><th></th></tr>`+
- (L.map(o=>`<tr><td>${o.ID_OS}</td><td>${fd(o.DataHora_Abertura)}</td><td>${fd(o.DataHora_Fechamento)}</td><td>${o['Equipamento (auto)']||''}</td><td>${o['Serial (auto)']||''}</td><td>${o['Cliente (auto)']||''}</td><td>${o.Status||''}</td><td>${o.ID_PDF_Drive?`<button class="btn sec" onclick="verPdf('${o.ID_OS}')">PDF / Imprimir</button> <button class="btn" onclick="enviar('${o.ID_OS}')">Enviar ao cliente</button>`:''}</td></tr>`).join('')||'<tr><td colspan=8 class="soon">Nenhuma OS ainda.</td></tr>')+'</table></div>'}
+function osTab(L){return `<div class="card tw"><table><tr><th>OS</th><th>Abertura</th><th>Fechamento</th><th>Equipamento</th><th>Serial</th><th>Cliente</th><th>Status</th></tr>`+
+ (L.map(o=>{const op=S.open===o.ID_OS;return `<tr class="cl${op?' on':''}" data-id="${o.ID_OS}" onclick="tg(this)"><td>${o.ID_OS}</td><td>${fd(o.DataHora_Abertura)}</td><td>${fd(o.DataHora_Fechamento)}</td><td>${esc(o['Equipamento (auto)'])}</td><td>${esc(o['Serial (auto)'])}</td><td>${esc(o['Cliente (auto)'])}</td><td>${esc(o.Status)}</td></tr>
+ <tr class="acts${op?'':' hide'}"><td colspan="7"><div class="row" style="margin:0">${o.ID_PDF_Drive?`<button class="btn sec" onclick="verPdf('${o.ID_OS}')">PDF / Imprimir</button><button class="btn" onclick="enviar('${o.ID_OS}')">Enviar ao cliente</button>`:'<span class="soon">PDF ainda não disponível.</span>'}</div></td></tr>`}).join('')||'<tr><td colspan="7" class="soon">Nenhuma OS ainda.</td></tr>')+'</table>'+(L.length?'<p class="soon" style="margin:8px 0 0">Clique em uma OS para ver as ações.</p>':'')+'</div>'}
 function os(){return '<h2>Ordens de Serviço</h2>'+osTab(cache('OS'))}
 async function verPdf(id){try{const j=await api('osPdf',{id});open(URL.createObjectURL(new Blob([Uint8Array.from(atob(j.pdf),c=>c.charCodeAt(0))],{type:'application/pdf'})))}catch(e){toast(e.message)}}
 let PC,PU,FT=[];
@@ -144,7 +145,7 @@ const nomeT=id=>(JSON.parse(LS.dg_tec||'[]').find(t=>t.ID_Usuario===id)||{}).Nom
 function tg(tr){const id=tr.dataset.id;S.open=S.open===id?null:id;render()}
 function chamadosHome(){
  const G=S.user.Perfil==='Gestor',L=cache('Chamados').filter(c=>['Agendado','Reagendado'].includes(c.Status)&&(G||c.ID_Tecnico===S.user.ID_Usuario)).sort((a,b)=>new Date(a.DataHora_Agendada)-new Date(b.DataHora_Agendada));
- return `<div class="card tw"><b>Chamados agendados</b><table><tr><th>Data/hora</th><th>Cliente</th><th>Equipamento</th><th>Técnico</th><th>Motivo</th></tr>`+
+ return `<div class="card tw"><b>Chamados Agendados:</b><table><tr><th>Data/hora</th><th>Cliente</th><th>Equipamento</th><th>Técnico</th><th>Motivo</th></tr>`+
  (L.map(c=>{const op=S.open===c.ID_Chamado;return `<tr class="cl${op?' on':''}" data-id="${c.ID_Chamado}" onclick="tg(this)"><td>${fdt(c.DataHora_Agendada)}${c.Status==='Reagendado'?' <span class="pill">reagendado</span>':''}${new Date(c.DataHora_Agendada)<new Date()?' <span class="pill off">atrasado</span>':''}</td><td>${esc(nomeC(c.ID_Cliente))}</td><td>${esc(nomeE(c.ID_Equipamento))}</td><td>${esc(nomeT(c.ID_Tecnico))}</td><td>${esc(c.Motivo)}</td></tr>
   <tr class="acts${op?'':' hide'}"><td colspan="5"><div class="row" style="margin:0"><button class="btn" onclick="iniciarOS('${c.ID_Chamado}')">Iniciar OS</button>${G?`<button class="btn sec" onclick="editarCh('${c.ID_Chamado}')">Reagendar / Trocar técnico</button><button class="btn sec" onclick="cancelarCh('${c.ID_Chamado}')">Cancelar</button>`:''}</div></td></tr>`}).join('')||'<tr><td colspan="5" class="soon">Nenhum chamado agendado.</td></tr>')+'</table>'+(L.length?'<p class="soon" style="margin:8px 0 0">Clique em um chamado para ver as ações.</p>':'')+'</div>'}
 const chById=id=>cache('Chamados').find(c=>c.ID_Chamado===id);
