@@ -111,20 +111,27 @@ async function gravar(ent,rec){
 function pill(){const p=$('#pill'),n=fila().length,on=navigator.onLine;p.className='pill'+(on?'':' off');p.textContent=(on?'Online':'Offline')+(n?` · ${n} pendente(s)`:'')}
 
 function iniciar(){$('#login').classList.add('hide');$('#app').classList.remove('hide');{const a=S.user.Perfil==='Gestor';$('#quem').textContent=S.user.Nome+' ▾';$('#quem').className='who '+(a?'adm':'tec');$('#um').className=a?'adm':'tec'}
-  $('#nav').innerHTML=ABAS.map(([k,n])=>`<button data-k="${k}" onclick="S.aba='${k}';S.users=null;S.edit=null;S.uedit=null;S.aedit=null;S.vedit=null;S.open=null;S.mst=null;S.msp=null;render()">${n}</button>`).join('');pill();render();if(S.user.Trocar_Senha==='Sim')trocarSenhaUI(true);else atualizar()}
+  $('#nav').innerHTML=ABAS.map(([k,n])=>`<button data-k="${k}" onclick="S.aba='${k}';S.users=null;S.edit=null;S.eos=null;S.uedit=null;S.aedit=null;S.vedit=null;S.open=null;S.mst=null;S.msp=null;render()">${n}</button>`).join('');pill();render();if(S.user.Trocar_Senha==='Sim')trocarSenhaUI(true);else atualizar()}
 function render(){
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.k===S.aba));
   const v={home,os,cad,ext,adm,nova,agenda}[S.aba]();$('#main').innerHTML=v;marcar();if(S.aba==='nova')initNova();if(S.aba==='agenda')initAgenda();if(S.aba==='ext')PU=pad($('#pu'));
 }
 const soon=t=>`<h2>${t}</h2><div class="card soon">Esta área entra na próxima etapa.</div>`;
-function home(){return `<div class="row" style="align-items:center;margin:6px 0 14px"><h2 style="margin:0">Home</h2><button class="btn hb" onclick="S.pre=null;S.aba='nova';render()">+Nova O.S.</button>${S.user.Perfil==='Gestor'?`<button class="btn sec hb" onclick="S.edit=null;S.aba='agenda';render()">Agendar Chamado</button>`:''}</div>
+function home(){return `<div class="row" style="align-items:center;margin:6px 0 14px"><h2 style="margin:0">Home</h2><button class="btn hb" onclick="S.pre=null;S.eos=null;S.aba='nova';render()">+Nova O.S.</button>${S.user.Perfil==='Gestor'?`<button class="btn sec hb" onclick="S.edit=null;S.aba='agenda';render()">Agendar Chamado</button>`:''}</div>
  ${chamadosHome()}
  ${avisosHome()}
  ${dashHome()}`}
 const fd=s=>s?new Date(s).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'';
-function osTab(L){return `<div class="card tw"><table><tr><th>OS</th><th>Abertura</th><th>Fechamento</th><th>Equipamento</th><th>Serial</th><th>Cliente</th><th>Status</th></tr>`+
- (L.map(o=>{const op=S.open===o.ID_OS;return `<tr class="cl${op?' on':''}" data-id="${o.ID_OS}" onclick="tg(this)"><td>${o.ID_OS}</td><td>${fd(o.DataHora_Abertura)}</td><td>${fd(o.DataHora_Fechamento)}</td><td>${esc(o['Equipamento (auto)'])}</td><td>${esc(o['Serial (auto)'])}</td><td>${esc(o['Cliente (auto)'])}</td><td>${esc(o.Status)}</td></tr>
- <tr class="acts${op?'':' hide'}"><td colspan="7"><div class="row" style="margin:0">${o.ID_PDF_Drive?`<button class="btn sec" onclick="verPdf('${o.ID_OS}')">PDF / Imprimir</button><button class="btn" onclick="enviar('${o.ID_OS}')">Enviar ao cliente</button>`:'<span class="soon">PDF ainda não disponível.</span>'}</div></td></tr>`}).join('')||'<tr><td colspan="7" class="soon">Nenhuma OS ainda.</td></tr>')+'</table>'+(L.length?'<p class="soon" style="margin:8px 0 0">Clique em uma OS para ver as ações.</p>':'')+'</div>'}
+function osTab(L){const G=S.user.Perfil==='Gestor';return `<div class="card tw"><table><tr><th>OS</th><th>Abertura</th><th>Fechamento</th><th>Equipamento</th><th>Serial</th><th>Cliente</th><th>Status</th></tr>`+
+ (L.map(o=>{const op=S.open===o.ID_OS,st=o.Status,blq=['Assinada pelo cliente','Faturada'].includes(st),canc=st==='Cancelada',id=o.ID_OS;
+ const acoes=(o.ID_PDF_Drive?`<button class="btn sec" onclick="verPdf('${id}')">PDF / Imprimir</button>${blq||canc?'':`<button class="btn" onclick="enviar('${id}')">Enviar ao cliente</button>`}`:'<span class="soon">PDF ainda não disponível.</span>')
+  +(G?(blq?`<span class="pill">🔒 ${st==='Faturada'?'OS faturada':'Assinada pelo cliente'}: bloqueada</span>`:canc?'<span class="pill off">OS cancelada</span>':`<button class="btn sec" onclick="editarOS('${id}')">Editar OS</button>${st==='Concluída'?`<button class="btn sec" onclick="reabrirOS('${id}')">Reabrir OS</button>`:''}<button class="btn sec" onclick="excluirOS('${id}')">Excluir OS</button>`):'');
+ return `<tr class="cl${op?' on':''}" data-id="${id}" onclick="tg(this)"><td>${id}</td><td>${fd(o.DataHora_Abertura)}</td><td>${fd(o.DataHora_Fechamento)}</td><td>${esc(o['Equipamento (auto)'])}</td><td>${esc(o['Serial (auto)'])}</td><td>${esc(o['Cliente (auto)'])}</td><td>${esc(st)}</td></tr>
+ <tr class="acts${op?'':' hide'}"><td colspan="7"><div class="row" style="margin:0;align-items:center">${acoes}</div></td></tr>`}).join('')||'<tr><td colspan="7" class="soon">Nenhuma OS ainda.</td></tr>')+'</table>'+(L.length?'<p class="soon" style="margin:8px 0 0">Clique em uma OS para ver as ações.</p>':'')+'</div>'}
+async function editarOS(id){if(!navigator.onLine)return toast('Editar OS requer internet');try{const j=await api('osDados',{id});if(j.bloqueio)return toast(j.bloqueio);S.eos=j;S.pre=null;S.aba='nova';render()}catch(e){toast(e.message)}}
+async function reabrirOS(id){if(!confirm('Reabrir esta OS? Ela volta para "Em atendimento", o fechamento é apagado e links enviados ao cliente deixam de valer.'))return;try{await api('osReabrir',{id});toast('OS reaberta');S.open=null;atualizar()}catch(e){toast(e.message)}}
+function excluirOS(id){dlg(`<b>Excluir OS ${id.split('-').slice(1).join('-')}</b><p class="soon">A OS será marcada como <b>Cancelada</b> e continuará no histórico, com o motivo registrado; o número não é reaproveitado. Links já enviados ao cliente deixam de valer.</p><label>Motivo (obrigatório)</label><textarea class="fld" id="mx" rows="3" placeholder=" "></textarea><div class="row"><button class="btn" onclick="excluirOS2('${id}')">Excluir OS</button></div>`)}
+async function excluirOS2(id){const m=$('#mx').value.trim();if(m.length<5)return toast('Informe o motivo');try{await api('osExcluir',{id,motivo:m});$('#dlg').style.display='none';toast('OS cancelada');S.open=null;atualizar()}catch(e){toast(e.message)}}
 function os(){return '<h2>Ordens de Serviço</h2>'+osTab(cache('OS'))}
 async function verPdf(id){try{const j=await api('osPdf',{id});open(URL.createObjectURL(new Blob([Uint8Array.from(atob(j.pdf),c=>c.charCodeAt(0))],{type:'application/pdf'})))}catch(e){toast(e.message)}}
 let PC,PU,FT=[];
@@ -163,7 +170,7 @@ function chamadosHome(){
  (L.map(c=>{const op=S.open===c.ID_Chamado;return `<tr class="cl${op?' on':''}" data-id="${c.ID_Chamado}" onclick="tg(this)"><td>${fdt(c.DataHora_Agendada)}${c.Status==='Reagendado'?' <span class="pill">reagendado</span>':''}${new Date(c.DataHora_Agendada)<new Date()?' <span class="pill off">atrasado</span>':''}</td><td>${esc(nomeC(c.ID_Cliente))}</td><td>${esc(nomeE(c.ID_Equipamento))}</td><td>${esc(nomeT(c.ID_Tecnico))}</td><td>${esc(c.Motivo)}</td></tr>
   <tr class="acts${op?'':' hide'}"><td colspan="5"><div class="row" style="margin:0"><button class="btn" onclick="iniciarOS('${c.ID_Chamado}')">Iniciar OS</button>${G?`<button class="btn sec" onclick="editarCh('${c.ID_Chamado}')">Reagendar / Trocar técnico</button><button class="btn sec" onclick="cancelarCh('${c.ID_Chamado}')">Cancelar</button>`:''}</div></td></tr>`}).join('')||'<tr><td colspan="5" class="soon">Nenhum chamado agendado.</td></tr>')+'</table>'+(L.length?'<p class="soon" style="margin:8px 0 0">Clique em um chamado para ver as ações.</p>':'')+'</div>'}
 const chById=id=>cache('Chamados').find(c=>c.ID_Chamado===id);
-function iniciarOS(id){S.pre=chById(id);S.aba='nova';render()}
+function iniciarOS(id){S.pre=chById(id);S.eos=null;S.aba='nova';render()}
 function editarCh(id){S.edit=chById(id);S.aba='agenda';render()}
 function cancelarCh(id){if(confirm('Cancelar este chamado?'))gravar('Chamados',{...chById(id),Status:'Cancelado'})}
 function agenda(){
@@ -190,19 +197,32 @@ const par=a=>a.map(x=>[x,x]);
 function nova(){
  S.ab=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,16);
  const emp=JSON.parse(LS.dg_emp||'[]').map(e=>[e.ID_Empresa,e.Nome+' – '+e.CNPJ]);
- return `<h2>Nova Ordem de Serviço</h2><div id="osf"><div class="card"><div class="grid">${sel('ID_Empresa','Empresa emissora',emp)}${sel('Tipo','Tipo',par(['Corretiva','Preventiva','Instalação','Calibração','Validação','Treinamento']))}
+ const E=S.eos,num=E?E.os.ID_OS.split('-').slice(1).join('-'):'';
+ return `<h2>${E?'Editar Ordem de Serviço N° '+num:'Nova Ordem de Serviço'}</h2><div id="osf"><div class="card"><div class="grid">${E?`<div><label>Empresa emissora</label><input class="fld f" disabled value="${esc(E.os.Empresa_Nome)} – ${esc(E.os.Empresa_CNPJ)}"></div>`:sel('ID_Empresa','Empresa emissora',emp)}${sel('Tipo','Tipo',par(['Corretiva','Preventiva','Instalação','Calibração','Validação','Treinamento']))}
  <div><label>Cliente</label><select class="fld" data-n="ID_Cliente" onchange="selCli(this.value)"><option></option>${cache('Clientes').map(c=>opt(c.ID_Cliente,c.Nome)).join('')}</select></div>
  <div><label>Equipamento</label><select class="fld" data-n="ID_Equipamento" id="seq" onchange="selEq(this.value)"><option></option></select></div>
  ${campo('Setor','text','Setor')}${campo('Contato','text','Contato')}${campo('Email_Cliente','email','E-mail do cliente')}</div>
  <br><label>Motivo do chamado</label><textarea class="fld" data-n="Motivo_Chamado" rows="2"></textarea><br><br><label>Descrição do atendimento</label><textarea class="fld" data-n="Descricao_Atendimento" rows="3"></textarea><br><br><label>Observações</label><textarea class="fld" data-n="Observacoes" rows="2"></textarea></div>
  <div class="card"><b>Horários de atendimento</b><div id="ats"></div><button class="btn sec" onclick="addAt()">+ Horário</button></div>
  <div class="card"><b>Peças e serviços</b><div id="its"></div><button class="btn sec" onclick="addIt()">+ Item</button>
- <div class="grid" style="margin-top:12px">${campo('Mao_de_Obra','number','Mão de obra (R$)')}${sel('Condicoes','Condições',par(['A combinar','À vista','Faturado 30 dias','Garantia','Contrato de manutenção']))}${sel('Status','Status ao salvar',par(['Concluída','Em atendimento','Aguardando peça']))}</div><p><b id="tot">Total: R$ 0,00</b></p></div>
- <div class="card"><b>Fotos do atendimento (máx. 6)</b><p class="soon">Entram só no PDF da OS; não ficam salvas à parte.</p><input type="file" id="fi" accept="image/*" multiple onchange="addFotos(this)"><div id="fts" class="row"></div></div>
+ <div class="grid" style="margin-top:12px">${campo('Mao_de_Obra','number','Mão de obra (R$)')}${sel('Condicoes','Condições',par(['A combinar','À vista','Faturado 30 dias','Garantia','Contrato de manutenção']))}${sel('Status','Status ao salvar',par(['Concluída','Em atendimento','Aguardando peça','Aberta']))}</div><p><b id="tot">Total: R$ 0,00</b></p></div>
+${E?editInfo(E):` <div class="card"><b>Fotos do atendimento (máx. 6)</b><p class="soon">Entram só no PDF da OS; não ficam salvas à parte.</p><input type="file" id="fi" accept="image/*" multiple onchange="addFotos(this)"><div id="fts" class="row"></div></div>
  <div class="card"><b>Assinaturas</b><p class="soon">Técnico: ${S.user.Assinatura?S.user.Nome+' (assinatura do cadastro aplicada automaticamente)':'⚠ cadastre sua assinatura em Extrato Pessoal'}</p>
- <label>Cliente: nome de quem assina</label><input class="fld" data-n="Assinante" placeholder=" "><br><br>${CV.replace('ID','pc')}<div class="row"><button class="btn sec" onclick="PC.clear()">Limpar assinatura</button></div></div>
- <div class="row"><button class="btn big" onclick="salvarOS()">Salvar OS</button><button class="btn big sec" onclick="S.pre=null;S.aba='home';render()">Cancelar</button></div></div>`}
-function initNova(){FT=[];PC=pad($('#pc'));if(S.pre)prefill();addAt();const s=document.querySelector('[data-n=Status]');s.value='Concluída';marcar();document.querySelector('#osf').addEventListener('input',tot)}
+ <label>Cliente: nome de quem assina</label><input class="fld" data-n="Assinante" placeholder=" "><br><br>${CV.replace('ID','pc')}<div class="row"><button class="btn sec" onclick="PC.clear()">Limpar assinatura</button></div></div>`}
+ <div class="row"><button class="btn big" onclick="salvarOS()">${E?'Salvar alterações':'Salvar OS'}</button><button class="btn big sec" onclick="S.pre=null;S.eos=null;S.aba='${E?'os':'home'}';render()">Cancelar</button></div></div>`}
+function editInfo(E){return `<div class="card"><b>Fotos e assinaturas</b><p class="soon">${E.fotos===null?'⚠ Esta OS é anterior ao recurso de edição: as fotos do PDF atual não podem ser reaproveitadas e não constarão no PDF refeito.':'As fotos e a assinatura do técnico são mantidas.'} Cada alteração é registrada (quem, quando e o que mudou), o PDF é refeito com a anotação de revisão e links enviados antes ao cliente deixam de valer: envie um novo link depois de salvar.</p></div>`}
+function prefillEdit(){const j=S.eos,o=j.os,f=n=>document.querySelector(`#osf [data-n=${n}]`);
+ f('Tipo').value=o.Tipo||'';f('ID_Cliente').value=o.ID_Cliente||'';selCli(o.ID_Cliente);f('ID_Equipamento').value=o.ID_Equipamento||'';
+ ['Setor','Contato','Email_Cliente','Motivo_Chamado','Descricao_Atendimento','Observacoes','Mao_de_Obra','Condicoes','Status'].forEach(n=>f(n).value=o[n]==null?'':o[n]);
+ j.atend.forEach(a=>{addAt();const r=[...document.querySelectorAll('.at')].pop().querySelectorAll('input');r[0].value=a.Data;r[1].value=a.Inicio;r[2].value=a.Termino});if(!j.atend.length)addAt();
+ j.itens.forEach(i=>{addIt();const x=[...document.querySelectorAll('.it')].pop().querySelectorAll('[data-i]');x[0].value=i.ID_Catalogo||'';x[1].value=i.Descricao;x[2].value=i.Qtd;x[3].value=i.Valor_Unit;x[4].value=i.Tipo||'Peça'});tot()}
+async function salvarEdicao(f,o){
+ for(const k of ['Tipo','ID_Cliente','ID_Equipamento','Motivo_Chamado'])if(!o[k])return toast('Preencha: '+k.replace(/_/g,' '));
+ if(S.eos.fotos===null&&!confirm('Esta OS é anterior ao recurso de edição: as fotos do PDF atual não podem ser reaproveitadas e não constarão no PDF refeito. Continuar?'))return;
+ o.atend=[...f.querySelectorAll('.at')].map(r=>{const i=r.querySelectorAll('input');return{Data:i[0].value,Inicio:i[1].value,Termino:i[2].value}}).filter(a=>a.Data&&a.Inicio);
+ o.itens=[...f.querySelectorAll('.it')].map(r=>{const[c,d,q,v,t]=[...r.querySelectorAll('[data-i]')].map(x=>x.value);return{ID_Catalogo:c,Descricao:d,Qtd:+q||0,Valor_Unit:+v||0,Tipo:t}}).filter(i=>i.Descricao);
+ try{const j=await api('osEditar',{id:S.eos.os.ID_OS,dados:o});S.eos=null;S.aba='os';S.open=null;toast(j.aviso||(j.semMudanca?'Nada foi alterado':'OS atualizada. Links enviados antes deixam de valer.'));atualizar()}catch(e){toast(e.message)}}
+function initNova(){FT=[];if(S.eos){prefillEdit()}else{PC=pad($('#pc'));if(S.pre)prefill();addAt();document.querySelector('[data-n=Status]').value='Concluída'}marcar();document.querySelector('#osf').addEventListener('input',tot)}
 function addFotos(inp){[...inp.files].forEach(f=>{if(FT.length>=6)return toast('Máximo de 6 fotos');const im=new Image();
  im.onload=()=>{if(FT.length>=6)return;const k=Math.min(1,1000/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;
   c.getContext('2d').drawImage(im,0,0,c.width,c.height);FT.push(c.toDataURL('image/jpeg',.6));URL.revokeObjectURL(im.src);fotosUI()};im.src=URL.createObjectURL(f)});inp.value=''}
@@ -210,12 +230,19 @@ function fotosUI(){$('#fts').innerHTML=FT.map((d,i)=>`<div style="position:relat
 function selCli(id){const c=cache('Clientes').find(x=>x.ID_Cliente===id)||{},f=n=>document.querySelector(`[data-n=${n}]`);
  f('Contato').value=c.Contato_Padrao||'';f('Email_Cliente').value=c.Email||'';$('#seq').innerHTML='<option></option>'+cache('Equipamentos').filter(e=>e.ID_Cliente===id).map(e=>opt(e.ID_Equipamento,e.Instrumento+' · '+e.Serial)).join('');marcar()}
 function selEq(id){const e=cache('Equipamentos').find(x=>x.ID_Equipamento===id)||{};document.querySelector('[data-n=Setor]').value=e.Setor||'';marcar()}
-function addAt(){$('#ats').insertAdjacentHTML('beforeend','<div class="grid at" style="margin:8px 0"><input class="fld" type="date"><input class="fld" type="time"><input class="fld" type="time"></div>')}
-function addIt(){$('#its').insertAdjacentHTML('beforeend',`<div class="grid it" style="margin:8px 0"><select class="fld" data-i onchange="catIt(this)"><option value="">Catálogo…</option>${cache('Pecas_Servicos').map(p=>opt(p.ID_Catalogo,p.Descricao)).join('')}</select><input class="fld" data-i placeholder=" " title="Descrição"><input class="fld" data-i type="number" placeholder=" " value="1" title="Qtd"><input class="fld" data-i type="number" step="0.01" placeholder=" " title="R$/Und."><select class="fld" data-i><option>Peça</option><option>Serviço</option></select></div>`)}
-function catIt(s){const p=cache('Pecas_Servicos').find(x=>x.ID_Catalogo===s.value);if(!p)return;const i=[...s.parentNode.querySelectorAll('[data-i]')];i[1].value=p.Descricao;i[3].value=p.Valor_Padrao;i[4].value=p.Tipo||'Peça';marcar();tot()}
+function addAt(){$('#ats').insertAdjacentHTML('beforeend','<div class="grid at" style="margin:8px 0"><div><label>Data</label><input class="fld" type="date"></div><div><label>Início</label><input class="fld" type="time"></div><div><label>Término</label><input class="fld" type="time"></div></div>')}
+function addIt(){$('#its').insertAdjacentHTML('beforeend',`<div class="grid it" style="margin:8px 0;padding-top:10px;border-top:1px dashed var(--line);align-items:end">
+ <div><label>Do catálogo (opcional)</label><select class="fld" data-i onchange="catIt(this)"><option value="">Escolher…</option>${cache('Pecas_Servicos').map(p=>opt(p.ID_Catalogo,esc(p.Descricao))).join('')}</select></div>
+ <div><label>Descrição</label><input class="fld" data-i placeholder=" "></div>
+ <div><label>Quantidade</label><input class="fld" data-i type="number" min="0" placeholder=" " value="1"></div>
+ <div><label>Valor unitário (R$)</label><input class="fld" data-i type="number" step="0.01" placeholder=" "></div>
+ <div><label>Tipo</label><select class="fld" data-i><option>Peça</option><option>Serviço</option></select></div>
+ <div><button class="btn sec" type="button" onclick="this.closest('.it').remove();tot()">Remover item</button></div></div>`);marcar()}
+function catIt(s){const p=cache('Pecas_Servicos').find(x=>x.ID_Catalogo===s.value);if(!p)return;const i=[...s.closest('.it').querySelectorAll('[data-i]')];i[1].value=p.Descricao;i[3].value=p.Valor_Padrao;i[4].value=p.Tipo||'Peça';marcar();tot()}
 function tot(){let t=+document.querySelector('[data-n=Mao_de_Obra]').value||0;document.querySelectorAll('.it').forEach(r=>{const i=[...r.querySelectorAll('[data-i]')];t+=(+i[2].value||0)*(+i[3].value||0)});$('#tot').textContent='Total: R$ '+t.toFixed(2).replace('.',',')}
 function salvarOS(){
  const f=$('#osf'),o={};f.querySelectorAll('[data-n]').forEach(i=>o[i.dataset.n]=i.value);
+ if(S.eos)return salvarEdicao(f,o);
  for(const k of ['ID_Empresa','Tipo','ID_Cliente','ID_Equipamento','Motivo_Chamado'])if(!o[k])return toast('Preencha: '+k.replace(/_/g,' '));
  if(!S.user.Assinatura)return toast('Cadastre sua assinatura em Extrato Pessoal');
  o.assCliente=PC.png();if(o.assCliente&&!o.Assinante)return toast('Informe o nome de quem assina');
@@ -281,21 +308,25 @@ function abrirAvisos(id,tab){const q='#'+new URLSearchParams({a:id||'',t:tab||''
  $('#fw').style.display='block';$('#fwf').src='avisos.html?embed=1'+q}
 function avisosHome(){const L=JSON.parse(LS.dc_Avisos||'[]').filter(a=>a.Ativo==='Sim').sort((a,b)=>new Date(b.DataHora_Publicacao)-new Date(a.DataHora_Publicacao)).slice(0,5);
  return `<div class="card"><b>Avisos e Atualizações:</b>`+(L.map(a=>`<div style="padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer" onclick="abrirAvisos('${a.ID_Aviso}')"><span class="${a.Tipo==='Aviso'?'pill':'pill off'}">${esc(a.Tipo)}</span> <b>${esc(a.Titulo)}</b><br><span class="soon">${fdt(a.DataHora_Publicacao)} · ${esc(a.AutorNome)}</span></div>`).join('')||'<p class="soon">Nenhum aviso no momento.</p>')+`<div class="row"><button class="btn sec hb" onclick="abrirAvisos()">Ver todos os avisos</button><button class="btn sec hb" onclick="abrirAvisos('','v')">Vídeos instrutivos</button></div></div>`}
-function lerFoto(inp){const f=inp.files[0];if(!f)return;const im=new Image();im.onload=()=>{const k=Math.min(1,1000/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);S.afoto=c.toDataURL('image/jpeg',.7);URL.revokeObjectURL(im.src);$('#afp').textContent=' ✔ foto pronta'};im.src=URL.createObjectURL(f)}
+function lerFotos(inp){[...inp.files].forEach(f=>{const im=new Image();im.onload=()=>{if(S.amanter.length+S.afotos.length>=4){URL.revokeObjectURL(im.src);return toast('Máximo de 4 fotos por aviso')}
+ const k=Math.min(1,1000/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);S.afotos.push(c.toDataURL('image/jpeg',.7));URL.revokeObjectURL(im.src);$('#afs').innerHTML=fotosAv()};im.src=URL.createObjectURL(f)});inp.value=''}
+function fotosAv(){const r=S.aedit||{},ex=[...Array(r.NFotos||0).keys()].filter(i=>S.amanter.includes(i));
+ const chip=(t,x)=>`<span style="display:inline-flex;align-items:center;gap:6px;margin:4px 8px 4px 0;padding:4px 10px;border:1px solid var(--line);border-radius:99px;background:var(--ice)">${t}<button class="btn" style="padding:0 8px" onclick="${x}">×</button></span>`;
+ return ex.map(i=>chip('Foto atual '+(i+1),`S.amanter=S.amanter.filter(n=>n!==${i});$('#afs').innerHTML=fotosAv()`)).join('')+S.afotos.map((d,i)=>`<span style="position:relative;display:inline-block;margin:4px 8px 4px 0"><img src="${d}" style="height:70px;border-radius:8px;border:1px solid var(--line)"><button class="btn" style="position:absolute;top:-6px;right:-6px;padding:0 8px" onclick="S.afotos.splice(${i},1);$('#afs').innerHTML=fotosAv()">×</button></span>`).join('')+`<p class="soon" style="margin:4px 0">${S.amanter.length+S.afotos.length} de 4 fotos</p>`}
 function admAvisos(){
  const rows=(S.avs||[]).map(a=>{const op=S.open===a.ID_Aviso;return `<tr class="cl${op?' on':''}" data-id="${a.ID_Aviso}" onclick="tg(this)"><td>${esc(a.Tipo)}</td><td>${esc(a.Titulo)}</td><td>${fdt(a.DataHora_Publicacao)}</td><td>${esc(a.AutorNome)}</td><td>${a.Ativo==='Sim'?'Sim':'<b>Não</b>'}</td></tr>
  <tr class="acts${op?'':' hide'}"><td colspan="5"><div class="row" style="margin:0"><button class="btn sec" onclick="aEdit('${a.ID_Aviso}')">Editar</button><button class="btn sec" onclick="aAtivo('${a.ID_Aviso}')">${a.Ativo==='Sim'?'Desativar':'Ativar'}</button><button class="btn sec" onclick="aDel('${a.ID_Aviso}')">Excluir</button></div></td></tr>`}).join('');
- return `<div class="card tw"><b>Avisos e atualizações</b><table><tr><th>Tipo</th><th>Título</th><th>Publicado</th><th>Por</th><th>Ativo</th></tr>${rows||'<tr><td colspan="5" class="soon">Nenhum aviso.</td></tr>'}</table><div class="row"><button class="btn" onclick="S.aedit={};S.afoto=null;render()">+ Novo aviso</button></div></div>${S.aedit?formAviso():''}`}
+ return `<div class="card tw"><b>Avisos e atualizações</b><table><tr><th>Tipo</th><th>Título</th><th>Publicado</th><th>Por</th><th>Ativo</th></tr>${rows||'<tr><td colspan="5" class="soon">Nenhum aviso.</td></tr>'}</table><div class="row"><button class="btn" onclick="S.aedit={};S.afotos=[];S.amanter=[];render()">+ Novo aviso</button></div></div>${S.aedit?formAviso():''}`}
 function formAviso(){const r=S.aedit;return `<div class="card" id="avf"><b>${r.ID_Aviso?'Editar aviso':'Novo aviso'}</b><br><br><div class="grid"><div><label>Tipo</label><select class="fld f" data-n="Tipo">${['Aviso','Atualização'].map(p=>`<option ${p===(r.Tipo||'Aviso')?'selected':''}>${p}</option>`).join('')}</select></div>${campo('Titulo','text','Título',r.Titulo||'')}</div>
  <br><label>Texto (endereços de internet viram links automaticamente)</label><textarea class="fld${r.Texto?' f':''}" data-n="Texto" rows="5">${esc(r.Texto||'')}</textarea><br><br>
- <label>Foto (opcional)${r.TemFoto?': já existe uma; enviar outra substitui':''}</label><input type="file" accept="image/*" onchange="lerFoto(this)"><span id="afp" class="soon"></span>${r.TemFoto?' <label style="display:inline"><input type="checkbox" id="rmf"> remover a foto atual</label>':''}
+ <label>Fotos (opcional, até 4)</label><div id="afs">${fotosAv()}</div><input type="file" accept="image/*" multiple onchange="lerFotos(this)">
  <div class="row"><button class="btn" onclick="aSalvar()">Salvar</button><button class="btn sec" onclick="S.aedit=null;render()">Cancelar</button></div></div>`}
 const aById=id=>(S.avs||[]).find(a=>a.ID_Aviso===id);
-function aEdit(id){S.aedit=aById(id);S.afoto=null;render()}
-async function aEnviar(rec){try{await api('avisoSalvar',{registro:rec});S.aedit=null;S.afoto=null;S.users=null;toast('Salvo');atualizar();render()}catch(e){toast(e.message)}}
+function aEdit(id){S.aedit=aById(id);S.afotos=[];S.amanter=[...Array(S.aedit.NFotos||0).keys()];render()}
+async function aEnviar(rec){try{await api('avisoSalvar',{registro:rec});S.aedit=null;S.afotos=[];S.amanter=[];S.users=null;toast('Salvo');atualizar();render()}catch(e){toast(e.message)}}
 function aSalvar(){const rec={...S.aedit};document.querySelectorAll('#avf [data-n]').forEach(i=>rec[i.dataset.n]=i.value.trim());
- if(!rec.Titulo)return toast('Preencha o título');rec.foto=S.afoto||'';rec.removerFoto=!!($('#rmf')&&$('#rmf').checked);delete rec.TemFoto;if(!rec.Ativo)rec.Ativo='Sim';aEnviar(rec)}
-function aAtivo(id){const a={...aById(id)};a.Ativo=a.Ativo==='Sim'?'Não':'Sim';a.foto='';a.removerFoto=false;delete a.TemFoto;aEnviar(a)}
+ if(!rec.Titulo)return toast('Preencha o título');rec.novas=S.afotos;rec.manter=S.amanter;delete rec.TemFoto;delete rec.NFotos;if(!rec.Ativo)rec.Ativo='Sim';aEnviar(rec)}
+function aAtivo(id){const a={...aById(id)};a.Ativo=a.Ativo==='Sim'?'Não':'Sim';delete a.TemFoto;delete a.NFotos;delete a.manter;a.novas=[];aEnviar(a)}
 async function aDel(id){if(!confirm('Excluir este aviso? Não dá para desfazer.'))return;try{await api('avisoExcluir',{id});S.users=null;atualizar();render()}catch(e){toast(e.message)}}
 function admVideos(){
  const rows=(S.vds||[]).map(v=>{const op=S.open===v.ID_Video;return `<tr class="cl${op?' on':''}" data-id="${v.ID_Video}" onclick="tg(this)"><td>${esc(v.Ordem)}</td><td>${esc(v.Titulo)}</td><td>${fdt(v.DataHora_Publicacao)}</td><td>${esc(v.AutorNome)}</td><td>${v.Ativo==='Sim'?'Sim':'<b>Não</b>'}</td></tr>
