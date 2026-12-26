@@ -52,6 +52,9 @@ tr.on>td{background:var(--ice)}tr.acts td{background:#F6FBF8;border-bottom:1px s
 <header><img src="logo.jpg" alt="DiagOS"><span class="sp"></span><span id="pill" class="pill">Online</span><div class="umenu"><button id="quem" class="who" onclick="mu(event)"></button><div id="um"><button onclick="trocarSenhaUI(false)">Mudar Senha</button><button onclick="sair()">Sair</button></div></div></header>
 <nav id="nav"></nav><main id="main"></main></div>
 <div id="dlg" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);padding:12px;z-index:9"></div>
+<div id="fw" style="display:none;position:fixed;right:24px;top:90px;width:560px;height:70vh;min-width:320px;min-height:260px;resize:both;overflow:hidden;background:#fff;border:2px solid var(--g);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.25);z-index:8">
+ <div style="display:flex;align-items:center;background:var(--gd);color:#fff;padding:6px 12px;font-weight:800"><span style="flex:1">Avisos e Vídeos</span><button onclick="fecharFw()" style="border:0;background:none;color:#fff;font-size:22px;cursor:pointer">×</button></div>
+ <iframe id="fwf" style="border:0;width:100%;height:calc(100% - 38px)"></iframe></div>
 <div id="toast"></div>
 
 <script>
@@ -84,7 +87,7 @@ function sair(){['dg_tok','dg_user'].forEach(k=>LS.removeItem(k));Object.keys(LS
 async function atualizar(){
   if(!navigator.onLine)return;
   try{await sincronizar();for(const e in SC)LS['dc_'+e]=JSON.stringify((await api('listar',{entidade:e})).linhas);
-      LS.dc_OS=JSON.stringify((await api('listar',{entidade:'OS'})).linhas);LS.dg_tec=JSON.stringify((await api('tecnicos')).linhas);render()}
+      LS.dc_OS=JSON.stringify((await api('listar',{entidade:'OS'})).linhas);LS.dg_tec=JSON.stringify((await api('tecnicos')).linhas);LS.dc_Avisos=JSON.stringify((await api('avisosListar')).linhas);LS.dc_Videos=JSON.stringify((await api('videosListar')).linhas);render()}
   catch(e){if(/Sessão/.test(e.message))sair()}
 }
 let LG='';
@@ -105,7 +108,7 @@ async function gravar(ent,rec){
 function pill(){const p=$('#pill'),n=fila().length,on=navigator.onLine;p.className='pill'+(on?'':' off');p.textContent=(on?'Online':'Offline')+(n?` · ${n} pendente(s)`:'')}
 
 function iniciar(){$('#login').classList.add('hide');$('#app').classList.remove('hide');{const a=S.user.Perfil==='Gestor';$('#quem').textContent=S.user.Nome+' ▾';$('#quem').className='who '+(a?'adm':'tec');$('#um').className=a?'adm':'tec'}
-  $('#nav').innerHTML=ABAS.map(([k,n])=>`<button data-k="${k}" onclick="S.aba='${k}';S.users=null;S.edit=null;S.uedit=null;S.open=null;render()">${n}</button>`).join('');pill();render();if(S.user.Trocar_Senha==='Sim')trocarSenhaUI(true);else atualizar()}
+  $('#nav').innerHTML=ABAS.map(([k,n])=>`<button data-k="${k}" onclick="S.aba='${k}';S.users=null;S.edit=null;S.uedit=null;S.aedit=null;S.vedit=null;S.open=null;render()">${n}</button>`).join('');pill();render();if(S.user.Trocar_Senha==='Sim')trocarSenhaUI(true);else atualizar()}
 function render(){
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.k===S.aba));
   const v={home,os,cad,ext,adm,nova,agenda}[S.aba]();$('#main').innerHTML=v;marcar();if(S.aba==='nova')initNova();if(S.aba==='agenda')initAgenda();if(S.aba==='ext')PU=pad($('#pu'));
@@ -113,7 +116,7 @@ function render(){
 const soon=t=>`<h2>${t}</h2><div class="card soon">Esta área entra na próxima etapa.</div>`;
 function home(){return `<div class="row" style="align-items:center;margin:6px 0 14px"><h2 style="margin:0">Home</h2><button class="btn hb" onclick="S.pre=null;S.aba='nova';render()">+Nova O.S.</button>${S.user.Perfil==='Gestor'?`<button class="btn sec hb" onclick="S.edit=null;S.aba='agenda';render()">Agendar Chamado</button>`:''}</div>
  ${chamadosHome()}
- <div class="card"><b>Avisos e Atualizações:</b><p class="soon">Os avisos cadastrados na Administração aparecerão aqui.</p></div>
+ ${avisosHome()}
  <div class="card"><b>Dashboard</b><p class="soon">Indicadores da base — próxima etapa.</p></div>`}
 const fd=s=>s?new Date(s).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'';
 function osTab(L){return `<div class="card tw"><table><tr><th>OS</th><th>Abertura</th><th>Fechamento</th><th>Equipamento</th><th>Serial</th><th>Cliente</th><th>Status</th></tr>`+
@@ -226,8 +229,8 @@ function adm(){
   <tr class="acts${op?'':' hide'}"><td colspan="8"><div class="row" style="margin:0"><button class="btn sec" onclick="uEdit('${u.ID_Usuario}')">Editar</button><button class="btn sec" onclick="uReset('${u.ID_Usuario}')">Redefinir senha</button><button class="btn sec" onclick="uDel('${u.ID_Usuario}')">Excluir</button></div></td></tr>`}).join('');
  return `<h2>Área Administrativa</h2><div class="card tw"><b>Usuários e técnicos (${S.users.length}/50)</b><table><tr><th>Nome</th><th>Login</th><th>Perfil</th><th>CREA/CONFEA</th><th>E-mail</th><th>Assinatura</th><th>Ativo</th><th>Último acesso</th></tr>${rows}</table><p class="soon" style="margin:8px 0 0">Clique em um usuário para ver as ações.</p>
  <div class="row"><button class="btn" onclick="S.uedit={};render()">+ Novo usuário</button></div></div>${S.uedit?formUser():''}
- <div class="card soon">Em breve aqui: senha master com frase de recuperação, avisos, vídeos, interface, logo e editor do relatório.</div>`}
-async function carregarUsers(){try{S.users=(await api('usuariosListar')).linhas}catch(e){toast(e.message);S.users=[]}render()}
+ ${admAvisos()}${admVideos()}<div class="card soon">Em breve aqui: senha master com frase de recuperação, interface, logo e editor do relatório.</div>`}
+async function carregarUsers(){try{S.users=(await api('usuariosListar')).linhas;S.avs=(await api('avisosListar')).linhas;S.vds=(await api('videosListar')).linhas}catch(e){toast(e.message);S.users=S.users||[];S.avs=S.avs||[];S.vds=S.vds||[]}render()}
 function formUser(){const r=S.uedit;return `<div class="card" id="usf"><b>${r.ID_Usuario?'Editar usuário':'Novo usuário'}</b><br><br><div class="grid">${campo('Nome','text','Nome',r.Nome||'')}${r.ID_Usuario?'':campo('Login','text','Login (sem espaços)','')}${campo('CREA_CONFEA','text','CREA/CONFEA (opcional)',r.CREA_CONFEA||'')}${campo('Email','email','E-mail',r.Email||'')}
  <div><label>Perfil</label><select class="fld f" data-n="Perfil">${['Técnico','Gestor'].map(p=>`<option ${p===(r.Perfil||'Técnico')?'selected':''}>${p}</option>`).join('')}</select></div>
  ${r.ID_Usuario?`<div><label>Ativo</label><select class="fld f" data-n="Ativo">${['Sim','Não'].map(p=>`<option ${p===r.Ativo?'selected':''}>${p}</option>`).join('')}</select></div>`:''}</div>
@@ -269,6 +272,41 @@ function marcar(){document.querySelectorAll('.fld').forEach(i=>i.classList.toggl
 document.addEventListener('input',e=>e.target.classList.contains('fld')&&e.target.classList.toggle('f',e.target.value!==''));
 document.addEventListener('change',e=>e.target.classList.contains('fld')&&e.target.classList.toggle('f',e.target.value!==''));
 addEventListener('online',()=>{pill();atualizar()});addEventListener('offline',pill);
+function fecharFw(){$('#fw').style.display='none';$('#fwf').src='about:blank'}
+function abrirAvisos(id,tab){const q='#'+new URLSearchParams({a:id||'',t:tab||''}).toString();
+ if(/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)||innerWidth<700)return window.open('avisos.html'+q,'_blank');
+ $('#fw').style.display='block';$('#fwf').src='avisos.html?embed=1'+q}
+function avisosHome(){const L=JSON.parse(LS.dc_Avisos||'[]').filter(a=>a.Ativo==='Sim').slice(0,5);
+ return `<div class="card"><b>Avisos e Atualizações:</b>`+(L.map(a=>`<div style="padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer" onclick="abrirAvisos('${a.ID_Aviso}')"><span class="${a.Tipo==='Aviso'?'pill':'pill off'}">${esc(a.Tipo)}</span> <b>${esc(a.Titulo)}</b><br><span class="soon">${fdt(a.DataHora_Publicacao)} · ${esc(a.AutorNome)}</span></div>`).join('')||'<p class="soon">Nenhum aviso no momento.</p>')+`<div class="row"><button class="btn sec hb" onclick="abrirAvisos()">Ver todos os avisos</button><button class="btn sec hb" onclick="abrirAvisos('','v')">Vídeos instrutivos</button></div></div>`}
+function lerFoto(inp){const f=inp.files[0];if(!f)return;const im=new Image();im.onload=()=>{const k=Math.min(1,1000/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);S.afoto=c.toDataURL('image/jpeg',.7);URL.revokeObjectURL(im.src);$('#afp').textContent=' ✔ foto pronta'};im.src=URL.createObjectURL(f)}
+function admAvisos(){
+ const rows=(S.avs||[]).map(a=>{const op=S.open===a.ID_Aviso;return `<tr class="cl${op?' on':''}" data-id="${a.ID_Aviso}" onclick="tg(this)"><td>${esc(a.Tipo)}</td><td>${esc(a.Titulo)}</td><td>${fdt(a.DataHora_Publicacao)}</td><td>${esc(a.AutorNome)}</td><td>${a.Ativo==='Sim'?'Sim':'<b>Não</b>'}</td></tr>
+ <tr class="acts${op?'':' hide'}"><td colspan="5"><div class="row" style="margin:0"><button class="btn sec" onclick="aEdit('${a.ID_Aviso}')">Editar</button><button class="btn sec" onclick="aAtivo('${a.ID_Aviso}')">${a.Ativo==='Sim'?'Desativar':'Ativar'}</button><button class="btn sec" onclick="aDel('${a.ID_Aviso}')">Excluir</button></div></td></tr>`}).join('');
+ return `<div class="card tw"><b>Avisos e atualizações</b><table><tr><th>Tipo</th><th>Título</th><th>Publicado</th><th>Por</th><th>Ativo</th></tr>${rows||'<tr><td colspan="5" class="soon">Nenhum aviso.</td></tr>'}</table><div class="row"><button class="btn" onclick="S.aedit={};S.afoto=null;render()">+ Novo aviso</button></div></div>${S.aedit?formAviso():''}`}
+function formAviso(){const r=S.aedit;return `<div class="card" id="avf"><b>${r.ID_Aviso?'Editar aviso':'Novo aviso'}</b><br><br><div class="grid"><div><label>Tipo</label><select class="fld f" data-n="Tipo">${['Aviso','Atualização'].map(p=>`<option ${p===(r.Tipo||'Aviso')?'selected':''}>${p}</option>`).join('')}</select></div>${campo('Titulo','text','Título',r.Titulo||'')}</div>
+ <br><label>Texto (endereços de internet viram links automaticamente)</label><textarea class="fld${r.Texto?' f':''}" data-n="Texto" rows="5">${esc(r.Texto||'')}</textarea><br><br>
+ <label>Foto (opcional)${r.TemFoto?': já existe uma; enviar outra substitui':''}</label><input type="file" accept="image/*" onchange="lerFoto(this)"><span id="afp" class="soon"></span>${r.TemFoto?' <label style="display:inline"><input type="checkbox" id="rmf"> remover a foto atual</label>':''}
+ <div class="row"><button class="btn" onclick="aSalvar()">Salvar</button><button class="btn sec" onclick="S.aedit=null;render()">Cancelar</button></div></div>`}
+const aById=id=>(S.avs||[]).find(a=>a.ID_Aviso===id);
+function aEdit(id){S.aedit=aById(id);S.afoto=null;render()}
+async function aEnviar(rec){try{await api('avisoSalvar',{registro:rec});S.aedit=null;S.afoto=null;S.users=null;toast('Salvo');atualizar();render()}catch(e){toast(e.message)}}
+function aSalvar(){const rec={...S.aedit};document.querySelectorAll('#avf [data-n]').forEach(i=>rec[i.dataset.n]=i.value.trim());
+ if(!rec.Titulo)return toast('Preencha o título');rec.foto=S.afoto||'';rec.removerFoto=!!($('#rmf')&&$('#rmf').checked);delete rec.TemFoto;if(!rec.Ativo)rec.Ativo='Sim';aEnviar(rec)}
+function aAtivo(id){const a={...aById(id)};a.Ativo=a.Ativo==='Sim'?'Não':'Sim';a.foto='';a.removerFoto=false;delete a.TemFoto;aEnviar(a)}
+async function aDel(id){if(!confirm('Excluir este aviso? Não dá para desfazer.'))return;try{await api('avisoExcluir',{id});S.users=null;atualizar();render()}catch(e){toast(e.message)}}
+function admVideos(){
+ const rows=(S.vds||[]).map(v=>{const op=S.open===v.ID_Video;return `<tr class="cl${op?' on':''}" data-id="${v.ID_Video}" onclick="tg(this)"><td>${esc(v.Ordem)}</td><td>${esc(v.Titulo)}</td><td>${fdt(v.DataHora_Publicacao)}</td><td>${esc(v.AutorNome)}</td><td>${v.Ativo==='Sim'?'Sim':'<b>Não</b>'}</td></tr>
+ <tr class="acts${op?'':' hide'}"><td colspan="5"><div class="row" style="margin:0"><button class="btn sec" onclick="vEdit('${v.ID_Video}')">Editar</button><button class="btn sec" onclick="vAtivo('${v.ID_Video}')">${v.Ativo==='Sim'?'Desativar':'Ativar'}</button><button class="btn sec" onclick="vDel('${v.ID_Video}')">Excluir</button></div></td></tr>`}).join('');
+ return `<div class="card tw"><b>Vídeos instrutivos (YouTube)</b><table><tr><th>Ordem</th><th>Título</th><th>Publicado</th><th>Por</th><th>Ativo</th></tr>${rows||'<tr><td colspan="5" class="soon">Nenhum vídeo.</td></tr>'}</table><div class="row"><button class="btn" onclick="S.vedit={};render()">+ Novo vídeo</button></div></div>${S.vedit?formVideo():''}`}
+function formVideo(){const r=S.vedit;return `<div class="card" id="vdf"><b>${r.ID_Video?'Editar vídeo':'Novo vídeo'}</b><br><br><div class="grid">${campo('Titulo','text','Título',r.Titulo||'')}${campo('URL','url','Link do YouTube',r.URL||'')}${campo('Ordem','number','Ordem de exibição (opcional)',r.Ordem||'')}</div>
+ <br><label>Breve introdução do conteúdo</label><textarea class="fld${r.Descricao?' f':''}" data-n="Descricao" rows="3">${esc(r.Descricao||'')}</textarea>
+ <div class="row"><button class="btn" onclick="vSalvar()">Salvar</button><button class="btn sec" onclick="S.vedit=null;render()">Cancelar</button></div></div>`}
+const vById=id=>(S.vds||[]).find(v=>v.ID_Video===id);
+function vEdit(id){S.vedit=vById(id);render()}
+async function vEnviar(rec){try{await api('videoSalvar',{registro:rec});S.vedit=null;S.users=null;toast('Salvo');atualizar();render()}catch(e){toast(e.message)}}
+function vSalvar(){const rec={...S.vedit};document.querySelectorAll('#vdf [data-n]').forEach(i=>rec[i.dataset.n]=i.value.trim());if(!rec.Titulo||!rec.URL)return toast('Preencha título e link');if(!rec.Ativo)rec.Ativo='Sim';vEnviar(rec)}
+function vAtivo(id){const v={...vById(id)};v.Ativo=v.Ativo==='Sim'?'Não':'Sim';vEnviar(v)}
+async function vDel(id){if(!confirm('Excluir este vídeo? Não dá para desfazer.'))return;try{await api('videoExcluir',{id});S.users=null;atualizar();render()}catch(e){toast(e.message)}}
 function mu(e){if(e)e.stopPropagation();$('#um').classList.toggle('open')}
 document.addEventListener('click',()=>$('#um').classList.remove('open'));
 function refrescar(){if(S.token&&navigator.onLine&&['home','os','ext'].includes(S.aba))atualizar()} // não interrompe formulários em preenchimento

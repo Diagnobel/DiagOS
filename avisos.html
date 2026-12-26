@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Avisos e Vídeos – DiagOS</title><link rel="icon" href="logo.jpg">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--g:#2DB56E;--gd:#0E9444;--gray:#6D6E71;--txt:#414042;--ice:#E4F3EC;--line:#D9DBDC}
+*{box-sizing:border-box}body{margin:0;background:#fff;color:var(--txt);font:15px Nunito,Arial,sans-serif}
+header{padding:8px 16px;border-bottom:3px solid var(--g)}header img{height:48px}
+nav{display:flex;gap:6px;padding:8px 12px;border-bottom:1px solid var(--line)}nav button{border:2px solid var(--g);background:#fff;color:var(--gd);border-radius:99px;padding:6px 16px;font:800 13px Nunito;cursor:pointer}nav button.on{background:var(--g);color:#fff}
+main{max-width:760px;margin:0 auto;padding:14px}.card{border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}.card.sel{border:2px solid var(--g);background:#F6FBF8}
+h3{margin:6px 0;color:var(--gd)}.meta{font-size:12px;color:var(--gray);margin-bottom:8px}.pill{font-size:12px;padding:3px 10px;border-radius:99px;background:var(--ice);color:var(--gd);font-weight:800}.pill.off{background:#FDECC8;color:#8a5a00}
+.txt{white-space:pre-wrap;word-wrap:break-word}.txt a{color:var(--gd)}img.ft{max-width:100%;border-radius:10px;margin-top:10px}
+.btn{border:0;border-radius:8px;padding:10px 18px;font:800 14px Nunito;cursor:pointer;background:var(--g);color:#fff}
+.vid{position:relative;padding-top:56.25%;margin-top:10px}.vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:10px}.soon{color:var(--gray)}
+</style></head><body>
+<header id="hd"><img src="logo.jpg" alt="DiagOS"></header>
+<nav><button id="ta" onclick="tab('a')">Avisos</button><button id="tv" onclick="tab('v')">Vídeos instrutivos</button></nav>
+<main id="m"><p class="soon">Carregando…</p></main>
+<script>
+const LS=localStorage,API=LS.dg_api,TOK=LS.dg_tok,Q=new URLSearchParams(location.search),H=new URLSearchParams(location.hash.slice(1)),$=s=>document.querySelector(s);
+if(Q.get('embed'))$('#hd').style.display='none';
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const lk=s=>s.replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>');
+const fdt=s=>s?new Date(s).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'';
+const yt=u=>{const m=String(u||'').match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);return m?m[1]:''};
+async function api(action,d={}){const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action,token:TOK,...d})});const j=await r.json();if(!j.ok)throw new Error(j.erro);return j}
+let A=[],V=[];
+(async()=>{
+ if(!API||!TOK){$('#m').innerHTML='<div class="card">Entre no app DiagOS e abra os avisos novamente.</div>';return}
+ try{A=(await api('avisosListar')).linhas;V=(await api('videosListar')).linhas;LS.dc_Avisos=JSON.stringify(A);LS.dc_Videos=JSON.stringify(V)}
+ catch(e){A=JSON.parse(LS.dc_Avisos||'[]');V=JSON.parse(LS.dc_Videos||'[]')}
+ A=A.filter(a=>a.Ativo==='Sim');V=V.filter(v=>v.Ativo==='Sim');tab(H.get('t')==='v'?'v':'a')})();
+function tab(t){$('#ta').className=t==='a'?'on':'';$('#tv').className=t==='v'?'on':'';
+ if(t==='a'){$('#m').innerHTML=A.map(a=>`<article class="card${a.ID_Aviso===H.get('a')?' sel':''}" id="av-${a.ID_Aviso}"><span class="pill${a.Tipo==='Aviso'?'':' off'}">${esc(a.Tipo)}</span><h3>${esc(a.Titulo)}</h3>
+  <div class="meta">${fdt(a.DataHora_Publicacao)} · Postado por ${esc(a.AutorNome)}</div><div class="txt">${lk(esc(a.Texto))}</div>${a.TemFoto?`<img class="ft" data-f="${a.ID_Aviso}" alt="">`:''}</article>`).join('')||'<p class="soon">Nenhum aviso no momento.</p>';
+  document.querySelectorAll('img[data-f]').forEach(i=>api('avisoFoto',{id:i.dataset.f}).then(j=>i.src='data:image/jpeg;base64,'+j.foto).catch(()=>i.remove()));
+  const s=document.getElementById('av-'+H.get('a'));if(s)s.scrollIntoView()}
+ else $('#m').innerHTML=V.map(v=>`<article class="card"><h3>${esc(v.Titulo)}</h3><div class="meta">${fdt(v.DataHora_Publicacao)} · Postado por ${esc(v.AutorNome)}</div><div class="txt">${esc(v.Descricao)}</div>
+  <div id="p-${v.ID_Video}"><button class="btn" style="margin-top:10px" onclick="play('${v.ID_Video}')">▶ Assistir</button></div></article>`).join('')||'<p class="soon">Nenhum vídeo cadastrado.</p>'}
+function play(id){const v=V.find(x=>x.ID_Video===id),y=yt(v.URL);if(!y)return;
+ $('#p-'+id).innerHTML=`<div class="vid"><iframe src="https://www.youtube-nocookie.com/embed/${y}?rel=0&autoplay=1" allow="accelerometer;autoplay;encrypted-media;picture-in-picture;fullscreen" allowfullscreen></iframe></div><p class="meta"><a href="https://www.youtube.com/watch?v=${y}" target="_blank" rel="noopener">Abrir no YouTube</a></p>`}
+</script></body></html>
