@@ -30,7 +30,16 @@ label{display:block;font-size:12px;font-weight:800;color:var(--gray);margin-bott
 table{width:100%;border-collapse:collapse;font-size:14px}th{background:var(--gd);color:#fff;text-align:left;padding:8px}
 td{padding:8px;border-bottom:1px solid var(--line)}tr.cl{cursor:pointer}tr.cl:hover td{background:var(--ice)}.tw{overflow-x:auto}
 .sub{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}.sub button{border:2px solid var(--g);background:#fff;color:var(--gd);border-radius:99px;padding:6px 16px;font:800 13px Nunito;cursor:pointer}
-.sub button.on{background:var(--g);color:#fff}.hide{display:none}.soon{color:var(--gray);font-style:italic}
+.sub button.on{background:var(--g);color:#fff}.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.cal .h{font:800 12px Nunito;color:var(--gray);text-align:center;padding:4px}
+.dia{min-height:100px;border:1px solid var(--line);border-radius:8px;padding:4px;background:#fff;display:flex;flex-direction:column;gap:3px;min-width:0}
+.dia.out{opacity:.45}.dia.we{background:#F2F4F3}.dia.fer{background:#FFF1E0}.dia.hoje{outline:2px solid var(--g)}.dia .n{font:800 12px Nunito;color:var(--gray)}.dia .fl{font-size:10px;color:#B26A00;font-weight:700}
+.pc{border-radius:8px;padding:5px 7px;font-size:11px;line-height:1.25;cursor:grab;border-left:5px solid;overflow-wrap:anywhere}.pc b{display:block}.pc span{display:block;color:#555}
+.pc.r{background:#FADBD8;border-color:#B3261E}.pc.y{background:#FFF4CC;border-color:#D9A400}.pc.g{background:#DDF3E5;border-color:#0E9444}.pc.mud{outline:2px dashed #E07B00}.pc.open{box-shadow:0 3px 10px rgba(0,0,0,.25)}
+.pcx{margin-top:6px;border-top:1px solid rgba(0,0,0,.15);padding-top:6px;display:flex;flex-direction:column;gap:5px;cursor:default}.pcx select{padding:5px;font-size:12px}.pcx a{color:#B3261E;font-size:11px;cursor:pointer;text-decoration:underline}
+.calup{background:#B3261E!important;color:#fff!important;animation:pls 1s infinite}@keyframes pls{50%{opacity:.55}}
+.seg{display:inline-flex;border:2px solid var(--g);border-radius:10px;overflow:hidden}.seg button{border:0;background:#fff;padding:7px 16px;font:800 13px Nunito;cursor:pointer;color:var(--gd)}.seg button.on{background:var(--g);color:#fff}
+.kb .dia{min-height:320px}.kb .pc{font-size:12px}
+.hide{display:none}.soon{color:var(--gray);font-style:italic}
 #login{max-width:360px;margin:50px auto}#login img{display:block;width:60%;max-width:220px;margin:0 auto 18px}#msg{color:#b3261e;min-height:20px;font-weight:600}
 #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--gd);color:#fff;padding:10px 18px;border-radius:99px;display:none;font-weight:800}
 tr.on>td{background:var(--ice)}tr.acts td{background:#F6FBF8;border-bottom:1px solid var(--line)}
@@ -77,7 +86,7 @@ const SC={ // esquemas dos cadastros
  Chamados:{t:'Chamados',k:'ID_Chamado',hide:1,cols:[],f:[]},
  Pecas_Servicos:{t:'Peças e Serviços',k:'ID_Catalogo',cols:['ID_Catalogo','Descricao','Tipo','Valor_Padrao'],f:[['Descricao','text','Descrição'],['Tipo','opt:Peça,Serviço'],['Codigo','text','Código'],['Unidade','opt:un,h,kit,serviço'],['Valor_Padrao','number','Valor padrão (R$)'],['Ativo','opt:Sim,Não']]}
 };
-const ABAS=[['home','Home'],['os','Ordens de Serviço'],['cad','Cadastro'],['ext','Extrato Pessoal'],['adm','Administração'],['aud','Auditoria']];
+const ABAS=[['home','Home'],['os','Ordens de Serviço'],['cal','Calendário'],['cad','Cadastro'],['ext','Extrato Pessoal'],['adm','Administração'],['aud','Auditoria']];
 const PF=()=>S.user.Perfil,ehGestao=()=>['Administrador','Gestor','Gerente'].includes(PF()),ehAdm=()=>PF()==='Administrador',podeUsuarios=()=>['Administrador','Gestor'].includes(PF()),podeAgendar=ehGestao;
 const perfilDe=id=>(JSON.parse(LS.dg_tec||'[]').find(t=>t.ID_Usuario===id)||{}).Perfil;
 const cache=e=>JSON.parse(LS['dc_'+e]||'[]'), fila=()=>JSON.parse(LS.dq||'[]');
@@ -100,7 +109,7 @@ function sair(){['dg_tok','dg_user'].forEach(k=>LS.removeItem(k));Object.keys(LS
 async function atualizar(){
   if(!navigator.onLine)return;
   try{await sincronizar();for(const e in SC)LS['dc_'+e]=JSON.stringify((await api('listar',{entidade:e})).linhas);
-      LS.dc_OS=JSON.stringify((await api('listar',{entidade:'OS',ano:S.ano})).linhas);try{const A=await api('anos');LS.dg_anos=JSON.stringify(A.anos);if(!A.anos.includes(S.ano))S.ano=A.atual}catch(_){}LS.dg_tec=JSON.stringify((await api('tecnicos')).linhas);LS.dc_Atendimentos=JSON.stringify((await api('listar',{entidade:'Atendimentos',ano:S.ano})).linhas);LS.dc_Avisos=JSON.stringify((await api('avisosListar')).linhas);LS.dc_Videos=JSON.stringify((await api('videosListar')).linhas);render()}
+      LS.dc_OS=JSON.stringify((await api('listar',{entidade:'OS',ano:S.ano})).linhas);try{const A=await api('anos');LS.dg_anos=JSON.stringify(A.anos);if(!A.anos.includes(S.ano))S.ano=A.atual}catch(_){}LS.dg_tec=JSON.stringify((await api('tecnicos')).linhas);LS.dc_Atendimentos=JSON.stringify((await api('listar',{entidade:'Atendimentos',ano:S.ano})).linhas);LS.dc_Avisos=JSON.stringify((await api('avisosListar')).linhas);LS.dc_Videos=JSON.stringify((await api('videosListar')).linhas);try{LS.dg_fer=JSON.stringify((await api('feriados')).mapa);if(ehGestao()){const P=await api('prevListar');LS.dc_Prev=JSON.stringify(P.linhas);LS.dg_ferx=P.extras||''}}catch(_){}render()}
   catch(e){if(/Sessão/.test(e.message))sair()}
 }
 let LG='';
@@ -121,10 +130,11 @@ async function gravar(ent,rec){
 function pill(){const p=$('#pill'),n=fila().length,on=navigator.onLine;p.className='pill'+(on?'':' off');p.textContent=(on?'Online':'Offline')+(n?` · ${n} pendente(s)`:'')}
 
 function iniciar(){$('#login').classList.add('hide');$('#app').classList.remove('hide');{const c=PF()==='Técnico'?'tec':PF()==='Gerente'?'ger':PF()==='Administrador'?'root':'adm';$('#quem').textContent=String(S.user.Nome||'').trim().split(/\s+/)[0]+' ▾';$('#quem').className='who '+c;$('#um').className=c}
-  $('#nav').innerHTML=ABAS.filter(([k])=>!['aud','adm'].includes(k)||ehGestao()).map(([k,n])=>`<button data-k="${k}" onclick="S.aba='${k}';S.users=null;S.edit=null;S.eos=null;S.uedit=null;S.aedit=null;S.vedit=null;S.open=null;S.mst=null;S.msp=null;render()">${n}</button>`).join('');pill();render();if(S.user.Trocar_Senha==='Sim')trocarSenhaUI(true);else atualizar()}
+  $('#nav').innerHTML=ABAS.filter(([k])=>!['aud','adm','cal'].includes(k)||ehGestao()).map(([k,n])=>`<button data-k="${k}" onclick="S.aba='${k}';S.users=null;S.edit=null;S.eos=null;S.uedit=null;S.aedit=null;S.vedit=null;S.open=null;S.mst=null;S.msp=null;render()">${n}</button>`).join('');pill();render();if(S.user.Trocar_Senha==='Sim')trocarSenhaUI(true);else atualizar()}
 function render(){
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.k===S.aba));
-  const v={home,os,cad,ext,adm,nova,agenda,aud}[S.aba]();$('#main').innerHTML=v;marcar();if(S.aba==='nova')initNova();if(S.aba==='agenda')initAgenda();if(S.aba==='ext')PU=pad($('#pu'));
+  if(S.aba!=='cal'&&S.cal)S.cal.pend={}; // sair da tela sem atualizar descarta as mudanças
+  const v={home,os,cal:calendario,cad,ext,adm,nova,agenda,aud}[S.aba]();$('#main').innerHTML=v;marcar();if(S.aba==='nova')initNova();if(S.aba==='agenda')initAgenda();if(S.aba==='ext')PU=pad($('#pu'));
 }
 const soon=t=>`<h2>${t}</h2><div class="card soon">Esta área entra na próxima etapa.</div>`;
 function home(){return `<div class="row" style="align-items:center;margin:6px 0 14px"><h2 style="margin:0">Home</h2><button class="btn hb" onclick="S.pre=null;S.eos=null;S.aba='nova';render()">+Nova O.S.</button>${podeAgendar()?`<button class="btn sec hb" onclick="S.edit=null;S.aba='agenda';render()">Agendar Chamado</button>`:''}</div>
@@ -250,7 +260,7 @@ function salvarCh(){const rec={...(S.edit||{})};document.querySelectorAll('#agf 
  for(const k of ['ID_Empresa','ID_Cliente','DataHora_Agendada'])if(!rec[k])return toast('Preencha: '+k.replace(/_/g,' '));
  rec.Status=S.edit&&S.edit.ID_Chamado?'Reagendado':'Agendado';S.edit=null;S.aba='home';gravar('Chamados',rec);render()}
 function prefill(){const c=S.pre,f=n=>document.querySelector(`#osf [data-n=${n}]`);
- f('ID_Empresa').value=c.ID_Empresa||'';f('ID_Cliente').value=c.ID_Cliente||'';selCli(c.ID_Cliente);f('ID_Equipamento').value=c.ID_Equipamento||'';selEq(c.ID_Equipamento);f('Motivo_Chamado').value=c.Motivo||'';marcar()}
+ f('ID_Empresa').value=c.ID_Empresa||'';f('ID_Cliente').value=c.ID_Cliente||'';selCli(c.ID_Cliente);f('ID_Equipamento').value=c.ID_Equipamento||'';selEq(c.ID_Equipamento);f('Motivo_Chamado').value=c.Motivo||'';if(c.ID_Prev)f('Tipo').value='Preventiva';marcar()}
 const rc=(L,k)=>[...L].sort((a,b)=>String(b[k]).localeCompare(String(a[k]),undefined,{numeric:true})); // mais recente primeiro
 const opt=(a,b)=>`<option value="${a}">${b}</option>`;
 const sel=(n,l,o)=>`<div><label>${l}</label><select class="fld" data-n="${n}"><option></option>${o.map(([a,b])=>opt(a,b)).join('')}</select></div>`;
@@ -266,6 +276,12 @@ function nova(){
  ${campo('Setor','text','Setor')}${campo('Contato','text','Contato')}${campo('Email_Cliente','email','E-mail do cliente')}</div>
  <br><label>Motivo do chamado</label><textarea class="fld" data-n="Motivo_Chamado" rows="2"></textarea><br><br><label>Descrição do atendimento</label><textarea class="fld" data-n="Descricao_Atendimento" rows="3"></textarea><br><br><label>Observações</label><textarea class="fld" data-n="Observacoes" rows="2"></textarea></div>
  <div class="card"><b>Horários de atendimento</b><div id="ats"></div><button class="btn sec" onclick="addAt()">+ Horário</button></div>
+ <div class="card hide" id="prevc"><b>Registro de Preventiva</b><div class="grid" style="margin-top:8px">
+  <div><label>Periodicidade</label><select class="fld" data-n="Prev_Periodo"><option></option>${par(['Anual','Semestral','Trimestral','Mensal','Personalizado']).map(([a,b])=>opt(a,b)).join('')}</select></div>
+  <div><label>Próxima Preventiva:</label><input class="fld f" id="prevprox" disabled placeholder="MM/AAAA"></div>
+  <div id="prevcust" class="hide"><label>Data da próxima preventiva</label><input class="fld" type="date" data-n="Prev_Proxima"></div>
+  <div><label>Etiqueta:</label><label class="seltg" style="padding:10px 0"><input type="checkbox" data-n="Prev_Etiqueta"> Anotei na etiqueta fixada no aparelho</label></div></div>
+  <p class="soon" style="margin:6px 0 0">O dia segue o do atendimento; se cair em sábado, domingo ou feriado, vai para o próximo dia útil. A OS entra no Calendário quando for finalizada.</p></div>
  <div class="card"><b>Peças e serviços</b><div id="its"></div><button class="btn sec" onclick="addIt()">+ Item</button>
  <div class="grid" style="margin-top:12px">${campo('Mao_de_Obra','number','Mão de obra (R$)')}${sel('Condicoes','Condições',par(['A combinar','À vista','Faturado 30 dias','Garantia','Contrato de manutenção']))}${sel('Status','Status ao salvar',par(['Concluída','Em atendimento','Aguardando peça','Aberta']))}</div><p><b id="tot">Total: R$ 0,00</b></p></div>
 ${E?editInfo(E):` <div class="card"><b>Fotos do atendimento (máx. 6)</b><p class="soon">Entram só no PDF da OS; não ficam salvas à parte.</p><input type="file" id="fi" accept="image/*" multiple onchange="addFotos(this)"><div id="fts" class="row"></div></div>
@@ -278,14 +294,15 @@ function prefillEdit(){const j=S.eos,o=j.os,f=n=>document.querySelector(`#osf [d
  f('Tipo').value=o.Tipo||'';f('ID_Cliente').value=o.ID_Cliente||'';selCli(o.ID_Cliente);f('ID_Equipamento').value=o.ID_Equipamento||'';
  ['Setor','Contato','Email_Cliente','Motivo_Chamado','Descricao_Atendimento','Observacoes','Mao_de_Obra','Condicoes','Status'].forEach(n=>f(n).value=o[n]==null?'':(n==='Status'&&o[n]==='Aguardando aprovação interna'?'Concluída':o[n]));
  j.atend.forEach(a=>{addAt();const r=[...document.querySelectorAll('.at')].pop().querySelectorAll('input');r[0].value=a.Data;r[1].value=a.Inicio;r[2].value=a.Termino});if(!j.atend.length)addAt();
- j.itens.forEach(i=>{addIt();const x=[...document.querySelectorAll('.it')].pop().querySelectorAll('[data-i]');x[0].value=i.ID_Catalogo||'';x[1].value=i.Descricao;x[2].value=i.Qtd;x[3].value=i.Valor_Unit;x[4].value=i.Tipo||'Peça'});tot()}
+ j.itens.forEach(i=>{addIt();const x=[...document.querySelectorAll('.it')].pop().querySelectorAll('[data-i]');x[0].value=i.ID_Catalogo||'';x[1].value=i.Descricao;x[2].value=i.Qtd;x[3].value=i.Valor_Unit;x[4].value=i.Tipo||'Peça'});f('Prev_Periodo').value=o.Prev_Periodo||'';f('Prev_Proxima').value=o.Prev_Periodo==='Personalizado'?String(o.Prev_Proxima||'').slice(0,10):'';f('Prev_Etiqueta').checked=o.Prev_Etiqueta==='Sim';tot()}
 async function salvarEdicao(f,o){
  for(const k of ['Tipo','ID_Cliente','ID_Equipamento','Motivo_Chamado'])if(!o[k])return toast('Preencha: '+k.replace(/_/g,' '));
+ if(!await checarPrev(o,S.eos.os.ID_OS))return;
  if(S.eos.fotos===null&&!confirm('Esta OS é anterior ao recurso de edição: as fotos do PDF atual não podem ser reaproveitadas e não constarão no PDF refeito. Continuar?'))return;
  o.atend=[...f.querySelectorAll('.at')].map(r=>{const i=r.querySelectorAll('input');return{Data:i[0].value,Inicio:i[1].value,Termino:i[2].value}}).filter(a=>a.Data&&a.Inicio);
  o.itens=[...f.querySelectorAll('.it')].map(r=>{const[c,d,q,v,t]=[...r.querySelectorAll('[data-i]')].map(x=>x.value);return{ID_Catalogo:c,Descricao:d,Qtd:+q||0,Valor_Unit:+v||0,Tipo:t}}).filter(i=>i.Descricao);
  try{const j=await api('osEditar',{id:S.eos.os.ID_OS,dados:o});S.eos=null;S.aba='os';S.open=null;toast(j.aviso||(j.semMudanca?'Nada foi alterado':'OS atualizada. Links enviados antes deixam de valer.'));atualizar()}catch(e){toast(e.message)}}
-function initNova(){FT=[];if(S.eos){prefillEdit()}else{PC=pad($('#pc'));if(S.pre)prefill();addAt();document.querySelector('[data-n=Status]').value='Concluída'}marcar();document.querySelector('#osf').addEventListener('input',tot)}
+function initNova(){FT=[];if(S.eos){prefillEdit()}else{PC=pad($('#pc'));if(S.pre)prefill();addAt();document.querySelector('[data-n=Status]').value='Concluída'}prevUI();marcar();document.querySelector('#osf').addEventListener('input',tot);document.querySelector('#osf').addEventListener('change',prevUI)}
 function addFotos(inp){[...inp.files].forEach(f=>{if(FT.length>=6)return toast('Máximo de 6 fotos');const im=new Image();
  im.onload=()=>{if(FT.length>=6)return;const k=Math.min(1,1000/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;
   c.getContext('2d').drawImage(im,0,0,c.width,c.height);FT.push(c.toDataURL('image/jpeg',.6));URL.revokeObjectURL(im.src);fotosUI()};im.src=URL.createObjectURL(f)});inp.value=''}
@@ -303,11 +320,12 @@ function addIt(){$('#its').insertAdjacentHTML('beforeend',`<div class="grid it" 
  <div><button class="btn sec" type="button" onclick="this.closest('.it').remove();tot()">Remover item</button></div></div>`);marcar()}
 function catIt(s){const p=cache('Pecas_Servicos').find(x=>x.ID_Catalogo===s.value);if(!p)return;const i=[...s.closest('.it').querySelectorAll('[data-i]')];i[1].value=p.Descricao;i[3].value=p.Valor_Padrao;i[4].value=p.Tipo||'Peça';marcar();tot()}
 function tot(){let t=+document.querySelector('[data-n=Mao_de_Obra]').value||0;document.querySelectorAll('.it').forEach(r=>{const i=[...r.querySelectorAll('[data-i]')];t+=(+i[2].value||0)*(+i[3].value||0)});$('#tot').textContent='Total: R$ '+t.toFixed(2).replace('.',',')}
-function salvarOS(){
+async function salvarOS(){
  const f=$('#osf'),o={};f.querySelectorAll('[data-n]').forEach(i=>o[i.dataset.n]=i.type==='checkbox'?i.checked:i.value);
  if(S.eos)return salvarEdicao(f,o);
  for(const k of ['ID_Empresa','Tipo','ID_Cliente','ID_Equipamento','Motivo_Chamado'])if(!o[k])return toast('Preencha: '+k.replace(/_/g,' '));
  if(!S.user.Assinatura)return toast('Cadastre sua assinatura em Extrato Pessoal');
+ if(!await checarPrev(o,''))return;
  o.assCliente=o.Interno?'':PC.png();if(o.assCliente&&!o.Assinante)return toast('Informe o nome de quem assina');
  o.ID_Chamado=S.pre?S.pre.ID_Chamado:'';o.fotos=FT.slice();o.logoUrl=new URL('logo.jpg',location.href).href;o.abertura=S.ab;o.dispositivo=navigator.userAgent.slice(0,120);o.tmp='LOCAL-'+Date.now();
  o.atend=[...f.querySelectorAll('.at')].map(r=>{const i=r.querySelectorAll('input');return{Data:i[0].value,Inicio:i[1].value,Termino:i[2].value}}).filter(a=>a.Data&&a.Inicio);
@@ -315,6 +333,84 @@ function salvarOS(){
  const q=fila();q.push({tmp:o.tmp,entidade:'OS',registro:o});try{LS.dq=JSON.stringify(q)}catch(_){return toast('Memória do aparelho cheia: sincronize as OS pendentes antes de criar outra')}pill();S.pre=null;S.aba='os';render();
  navigator.onLine?sincronizar().then(atualizar).catch(e=>toast(e.message)):toast('Sem internet: OS salva no aparelho');
 }
+// ---------- Preventivas e Calendário ----------
+const p2=n=>('0'+n).slice(-2),isoL=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()),dbr=s=>s?String(s).slice(8,10)+'/'+String(s).slice(5,7)+'/'+String(s).slice(0,4):'';
+const PER={Anual:12,Semestral:6,Trimestral:3,Mensal:1};
+function proxPrevJS(per,base){ // mesma regra do servidor: mesmo dia do mês; sábado, domingo ou feriado vai para o próximo dia útil
+ const n=PER[per];if(!n||!/^\d{4}-\d{2}-\d{2}$/.test(base))return'';const F=JSON.parse(LS.dg_fer||'{}'),t=+base.slice(5,7)-1+n,y=+base.slice(0,4)+Math.floor(t/12),m=t%12+1,ult=new Date(Date.UTC(y,m,0)).getUTCDate();
+ const iso=x=>new Date(x).toISOString().slice(0,10);let s=Date.UTC(y,m-1,Math.min(+base.slice(8,10),ult));
+ while([0,6].includes(new Date(s).getUTCDay())||F[iso(s)])s+=864e5;return iso(s)}
+function baseAt(){const d=[...document.querySelectorAll('#osf .at')].map(r=>r.querySelector('input').value).filter(Boolean).sort();
+ return d.length?d[d.length-1]:isoL(S.eos?new Date(S.eos.os.DataHora_Abertura):new Date())}
+function prevUI(){const f=n=>document.querySelector(`#osf [data-n=${n}]`);if(!f('Tipo'))return;const tp=f('Tipo').value==='Preventiva',per=f('Prev_Periodo').value;
+ $('#prevc').classList.toggle('hide',!tp);$('#prevcust').classList.toggle('hide',per!=='Personalizado');
+ const p=per==='Personalizado'?f('Prev_Proxima').value:proxPrevJS(per,baseAt());$('#prevprox').value=p?(per==='Personalizado'?dbr(p):p.slice(5,7)+'/'+p.slice(0,4)):''}
+async function checarPrev(o,excl){ // lembretes antes de salvar uma OS preventiva
+ if(o.Tipo!=='Preventiva')return true;
+ if(o.Status==='Concluída'){
+  if(!o.Prev_Periodo){toast('Informe a periodicidade da preventiva');return false}
+  if(o.Prev_Periodo==='Personalizado'&&!o.Prev_Proxima){toast('Informe a data da próxima preventiva');return false}
+  if(!o.Prev_Etiqueta&&!confirm('Lembrete: você anotou a próxima preventiva ('+$('#prevprox').value+') na etiqueta fixada no aparelho?\n\nOK = salvar assim mesmo\nCancelar = voltar e marcar "Etiqueta"'))return false}
+ if(navigator.onLine&&o.ID_Equipamento){try{const j=await api('prevAberta',{equip:o.ID_Equipamento,excluir:excl||''});
+  if(j.linhas.length&&!confirm('Já existe OS de preventiva ainda aberta para este equipamento:\n'+j.linhas.map(x=>'• OS '+x.ID_OS.split('-').slice(1).join('-')+' ('+x.Status+(x.Tecnico?' · '+x.Tecnico:'')+')').join('\n')+'\n\nSalvar mesmo assim?'))return false}catch(_){}}
+ return true}
+
+const mobileCal=()=>matchMedia('(max-width:900px)').matches||matchMedia('(pointer:coarse)').matches;
+addEventListener('resize',()=>{if(S.aba==='cal'&&S.user&&S._mc!==mobileCal()){S._mc=mobileCal();render()}});
+const DIAS=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'],MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+function calendario(){
+ S._mc=mobileCal();
+ if(S._mc)return `<h2>Calendário</h2><div class="card" style="border:3px solid #B3261E;background:#FADBD8;text-align:center;padding:30px 16px"><div style="font-size:44px">🖥️</div><b style="font-size:20px;color:#B3261E;display:block;margin-top:8px">Painel disponível somente na versão Desktop.</b></div>`;
+ S.cal=S.cal||{modo:'mes',ref:isoL(new Date()),ftec:'',fcli:'',pend:{},open:null};
+ return `<h2>Calendário de Preventivas</h2><div class="card" id="calbox">${calInner()}</div>`}
+const calRender=()=>{const b=$('#calbox');if(b)b.innerHTML=calInner()};
+function calItens(){const C=S.cal;return cache('Prev').map(r=>{const p=C.pend[r.ID_Prev]||{};return{id:r.ID_Prev,cli:nomeC(r.ID_Cliente),idc:r.ID_Cliente,eq:nomeE(r.ID_Equipamento),per:r.Periodicidade,ult:r.Data_Ultima,
+  data:p.d!==undefined?p.d:r.Data_Prevista,tec:p.t!==undefined?p.t:r.ID_Tecnico,mud:!!C.pend[r.ID_Prev]}}).filter(x=>(!C.ftec||(C.ftec==='_'?!x.tec:x.tec===C.ftec))&&(!C.fcli||x.idc===C.fcli))}
+function calCard(x,tecs){const C=S.cal,hj=isoL(new Date()),cor=x.data<hj?'r':x.data.slice(0,7)===hj.slice(0,7)?'y':'g',op=C.open===x.id,np=Object.keys(C.pend).length;
+ return `<div class="pc ${cor}${x.mud?' mud':''}${op?' open':''}" draggable="true" ondragstart="calDrag(event,'${x.id}')" onclick="calAbrir('${x.id}')" title="Arraste para outro dia">
+  <b>${esc(x.cli)}${x.tec?' ✔':''}</b><span>${esc(x.eq)} · ${esc(x.per)}</span>${x.mud?'<span style="color:#B26A00;font-weight:800">alterado · falta atualizar</span>':''}
+  ${op?`<div class="pcx" onclick="event.stopPropagation()"><div>Última preventiva: <b>${dbr(x.ult)||'—'}</b></div><div>Prevista: <b>${dbr(x.data)}</b></div>
+   <label style="font-size:11px">Técnico</label><select onchange="calTec('${x.id}',this.value)"><option value="">— sem técnico —</option>${tecs.map(t=>`<option value="${t.ID_Usuario}"${t.ID_Usuario===x.tec?' selected':''}>${esc(t.Nome)}</option>`).join('')}</select>
+   <button class="btn${np?' calup':' sec'}" onclick="calAtualizar()">${np?'Obrigatório Atualizar!!! 🔄':'🔄 Atualizar'}</button><a onclick="calRem('${x.id}')">Remover do calendário</a></div>`:''}</div>`}
+function calInner(){
+ const C=S.cal,F=JSON.parse(LS.dg_fer||'{}'),hj=isoL(new Date()),tecs=rc(JSON.parse(LS.dg_tec||'[]'),'ID_Usuario').filter(t=>t.Perfil!=='Administrador'),it=calItens(),np=Object.keys(C.pend).length;
+ const por={};it.forEach(x=>(por[x.data]=por[x.data]||[]).push(x));
+ const dia=(iso,cls,cab)=>`<div class="dia ${cls}" ondragover="event.preventDefault()" ondrop="calDrop(event,'${iso}')">${cab}${(por[iso]||[]).map(x=>calCard(x,tecs)).join('')}</div>`;
+ let corpo='',tit='';const R=new Date(C.ref+'T12:00');
+ if(C.modo==='mes'){
+  const y=R.getFullYear(),m=R.getMonth(),ini=new Date(y,m,1-new Date(y,m,1).getDay()),sem=Math.ceil((new Date(y,m,1).getDay()+new Date(y,m+1,0).getDate())/7);tit=MESES[m]+' de '+y;
+  corpo='<div class="cal">'+DIAS.map(d=>`<div class="h">${d}</div>`).join('')+Array.from({length:sem*7},(_,i)=>{const d=new Date(ini.getFullYear(),ini.getMonth(),ini.getDate()+i),iso=isoL(d);
+   return dia(iso,(d.getMonth()!==m?'out ':'')+([0,6].includes(d.getDay())?'we ':'')+(F[iso]?'fer ':'')+(iso===hj?'hoje':''),`<div class="n">${d.getDate()}</div>${F[iso]?`<div class="fl">${esc(F[iso])}</div>`:''}`)}).join('')+'</div>'}
+ else{
+  const ini=new Date(R.getFullYear(),R.getMonth(),R.getDate()-R.getDay()),fim=new Date(ini.getFullYear(),ini.getMonth(),ini.getDate()+6);tit='Semana de '+dbr(isoL(ini)).slice(0,5)+' a '+dbr(isoL(fim)).slice(0,5)+' de '+fim.getFullYear();
+  corpo='<div class="cal kb">'+Array.from({length:7},(_,i)=>{const d=new Date(ini.getFullYear(),ini.getMonth(),ini.getDate()+i),iso=isoL(d);
+   return dia(iso,([0,6].includes(d.getDay())?'we ':'')+(F[iso]?'fer ':'')+(iso===hj?'hoje':''),`<div class="n">${DIAS[i]} ${p2(d.getDate())}/${p2(d.getMonth()+1)}</div>${F[iso]?`<div class="fl">${esc(F[iso])}</div>`:''}`)}).join('')+'</div>'}
+ return `<div class="row" style="align-items:center;margin:0 0 10px;gap:10px">
+  <div class="seg"><button class="${C.modo==='mes'?'on':''}" onclick="calModo('mes')">Mês</button><button class="${C.modo==='sem'?'on':''}" onclick="calModo('sem')">Semana</button></div>
+  <button class="btn sec" onclick="calNav(-1)">‹</button><button class="btn sec" onclick="calNav(0)">Hoje</button><button class="btn sec" onclick="calNav(1)">›</button><b style="font-size:17px">${tit}</b><span class="sp"></span>
+  ${np?`<button class="btn calup" onclick="calAtualizar()">Obrigatório Atualizar!!! 🔄</button>`:''}</div>
+  <div class="row" style="align-items:end;margin:0 0 10px;gap:10px"><div><label>Técnico</label><select onchange="S.cal.ftec=this.value;calRender()"><option value="">Todos</option><option value="_"${C.ftec==='_'?' selected':''}>Sem técnico</option>${tecs.map(t=>`<option value="${t.ID_Usuario}"${C.ftec===t.ID_Usuario?' selected':''}>${esc(t.Nome)}</option>`).join('')}</select></div>
+  <div><label>Cliente</label><select onchange="S.cal.fcli=this.value;calRender()"><option value="">Todos</option>${rc(cache('Clientes'),'ID_Cliente').map(c=>`<option value="${c.ID_Cliente}"${C.fcli===c.ID_Cliente?' selected':''}>${esc(c.Nome)}</option>`).join('')}</select></div>
+  <span class="soon" style="font-size:12px"><b style="color:#B3261E">■</b> atrasada · <b style="color:#D9A400">■</b> do mês · <b style="color:#0E9444">■</b> futura · ✔ técnico designado</span></div>
+  ${corpo}
+  <p class="soon" style="margin:10px 0 4px">Arraste um card para outro dia ou abra-o para escolher o técnico. As mudanças só valem depois de clicar em 🔄: se sair desta tela sem atualizar, elas se perdem.</p>
+  <details><summary style="cursor:pointer;font-weight:800">Feriados locais</summary><p class="soon" style="margin:6px 0">Os nacionais já são considerados. Informe os locais como DD/MM (todo ano) ou DD/MM/AAAA, separados por vírgula. Valem para os próximos cálculos; datas já marcadas não mudam.</p>
+  <div class="row" style="margin:0"><input id="calfer" style="flex:1;min-width:220px" value="${esc(LS.dg_ferx||'')}" placeholder="ex.: 12/01, 15/08"><button class="btn sec" onclick="calFer()">Salvar feriados</button></div></details>`}
+function calModo(m){S.cal.modo=m;calRender()}
+function calNav(d){const C=S.cal,R=new Date(C.ref+'T12:00');
+ if(!d)C.ref=isoL(new Date());else if(C.modo==='mes')C.ref=isoL(new Date(R.getFullYear(),R.getMonth()+d,1));else C.ref=isoL(new Date(R.getFullYear(),R.getMonth(),R.getDate()+7*d));calRender()}
+const calAbrir=id=>{S.cal.open=S.cal.open===id?null:id;calRender()};
+function calDrag(e,id){e.dataTransfer.setData('text/plain',id);e.dataTransfer.effectAllowed='move'}
+function calDrop(e,d){e.preventDefault();const id=e.dataTransfer.getData('text/plain');if(id)calMud(id,{d})}
+const calTec=(id,t)=>calMud(id,{t});
+function calMud(id,ch){const C=S.cal,o=cache('Prev').find(r=>r.ID_Prev===id);if(!o)return;const p=C.pend[id]=Object.assign(C.pend[id]||{},ch);
+ if(p.d===o.Data_Prevista)delete p.d;if(p.t!==undefined&&p.t===(o.ID_Tecnico||''))delete p.t;if(!Object.keys(p).length)delete C.pend[id];calRender()}
+async function calAtualizar(){const C=S.cal;if(!navigator.onLine)return toast('Atualizar o calendário exige internet');
+ const ms=Object.entries(C.pend).map(([id,p])=>{const m={ID_Prev:id};if(p.d!==undefined)m.Data_Prevista=p.d;if(p.t!==undefined)m.ID_Tecnico=p.t;return m});
+ try{if(ms.length){const j=await api('prevSalvar',{mudancas:ms});toast('Calendário atualizado ('+j.n+')')}C.pend={};C.open=null;await atualizar()}catch(e){toast(e.message)}}
+async function calRem(id){if(!confirm('Remover esta preventiva do calendário? O chamado agendado dela (se houver) será cancelado.'))return;
+ try{await api('prevRemover',{id});delete S.cal.pend[id];S.cal.open=null;toast('Removida do calendário');await atualizar()}catch(e){toast(e.message)}}
+async function calFer(){try{const j=await api('feriadosSalvar',{texto:$('#calfer').value});LS.dg_ferx=j.extras;toast('Feriados salvos');await atualizar()}catch(e){toast(e.message)}}
 function adm(){
  if(!ehGestao())return '<h2>Área Administrativa</h2><div class="card">Acesso restrito.</div>';
  if(ehAdm()){if(!S.mst){carregarMaster();return '<h2>Área Administrativa</h2><p class="soon">Carregando…</p>'}if(!S.mst.configurado)return masterSetupUI();if(!S.mt)return masterLockUI()}
@@ -416,10 +512,10 @@ function grupo(L,f){const m={};L.forEach(o=>{const k=f(o)||'—';m[k]=(m[k]||0)+
 function perSel(){const p=S.per===undefined?30:S.per;return `<select class="fld f" style="width:auto" onchange="S.per=+this.value;render()">${[[30,'Últimos 30 dias'],[90,'Últimos 90 dias'],[365,'Últimos 12 meses'],[0,'Todo o período']].map(([v,t])=>`<option value="${v}"${p===v?' selected':''}>${t}</option>`).join('')}</select>`}
 function dashCalc(OSL,ATL){const per=S.per===undefined?30:S.per,ini=per?Date.now()-per*864e5:0,fech=o=>['Concluída','Assinada pelo cliente','Faturada','Aguardando aprovação interna','Aprovada (interna)'].includes(o.Status);
  return{P:OSL.filter(o=>new Date(o.DataHora_Abertura)>=ini),fech,hs:ATL.filter(a=>new Date(a.Data)>=ini).reduce((s,a)=>s+(+a.Horas||0),0),em:OSL.filter(o=>['Aberta','Em atendimento','Aguardando peça'].includes(o.Status)).length}}
-function dashHome(){const G=ehGestao(),O=LSj('dc_OS'),c=dashCalc(O,LSj('dc_Atendimentos')),conc=c.P.filter(c.fech),
+function dashHome(){const G=ehGestao(),hj=isoL(new Date()),PV=G?cache('Prev'):[],O=LSj('dc_OS'),c=dashCalc(O,LSj('dc_Atendimentos')),conc=c.P.filter(c.fech),
  ch=cache('Chamados').filter(x=>['Agendado','Reagendado'].includes(x.Status)&&(G||x.ID_Tecnico===S.user.ID_Usuario));
  return `<div class="card"><div class="row" style="margin:0;align-items:center"><b style="flex:1">Dashboard</b>${perSel()}</div>
- <div class="kpis">${kpi('OS abertas no período',c.P.length)}${kpi('OS concluídas',conc.length)}${kpi('OS em aberto agora',c.em)}${kpi('Chamados agendados',ch.length)}${kpi('Horas de atendimento',c.hs.toFixed(1).replace('.',','))}${G?kpi('Valor das OS concluídas',brl(conc.reduce((s,o)=>s+(+o.Valor_Total||0),0))):''}${kpi('Clientes',cache('Clientes').length)}${kpi('Equipamentos',cache('Equipamentos').length)}</div>
+ <div class="kpis">${kpi('OS abertas no período',c.P.length)}${kpi('OS concluídas',conc.length)}${kpi('OS em aberto agora',c.em)}${kpi('Chamados agendados',ch.length)}${G?kpi('Preventivas atrasadas',PV.filter(x=>x.Data_Prevista<hj).length)+kpi('Preventivas do mês',PV.filter(x=>x.Data_Prevista.slice(0,7)===hj.slice(0,7)).length):''}${kpi('Horas de atendimento',c.hs.toFixed(1).replace('.',','))}${G?kpi('Valor das OS concluídas',brl(conc.reduce((s,o)=>s+(+o.Valor_Total||0),0))):''}${kpi('Clientes',cache('Clientes').length)}${kpi('Equipamentos',cache('Equipamentos').length)}</div>
  <p class="k">OS por mês (últimos 6 meses)</p>${colunas(meses6(O,'DataHora_Abertura'))}<p class="k">OS por tipo no período</p>${barras(grupo(c.P,o=>o.Tipo))}<p class="k">OS por situação (total)</p>${barras(grupo(O,o=>o.Status))}
  ${G?`<p class="k">OS por técnico no período</p>${barras(grupo(c.P,o=>nomeT(o.ID_Tecnico)))}`:''}</div>`}
 function dashPessoal(){const me=S.user.ID_Usuario,O=LSj('dc_OS').filter(o=>o.ID_Tecnico===me),c=dashCalc(O,LSj('dc_Atendimentos').filter(a=>a.ID_Tecnico===me)),conc=c.P.filter(c.fech),
