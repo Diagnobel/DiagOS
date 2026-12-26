@@ -81,8 +81,8 @@ p.k{font-weight:800;color:var(--gray);font-size:13px;margin:16px 0 4px}
 const $=s=>document.querySelector(s), LS=localStorage;
 const S={api:LS.dg_api||'',token:LS.dg_tok||'',user:JSON.parse(LS.dg_user||'null'),aba:'home',sub:'Clientes',edit:null,ano:new Date().getFullYear()};
 const SC={ // esquemas dos cadastros
- Clientes:{t:'Clientes',k:'ID_Cliente',cols:['ID_Cliente','Nome','Cidade','Fone'],f:[['Nome'],['Cidade'],['Endereco'],['Fone','tel'],['Contato_Padrao','text','Contato'],['Email','email']]},
- Equipamentos:{t:'Analisadores, Equipamentos e Instrumentos',k:'ID_Equipamento',cols:['ID_Equipamento','Instrumento','Categoria','Serial'],f:[['ID_Cliente','sel:Clientes','Cliente'],['Instrumento'],['Categoria','opt:Analisador,Equipamento,Instrumento'],['Fabricante'],['Serial'],['Setor'],['Data_Instalacao','date','Instalação']]},
+ Clientes:{t:'Clientes',k:'ID_Cliente',cols:['ID_Cliente','Nome','CNPJ_CPF','Cidade','Fone'],f:[['Nome'],['CNPJ_CPF','doc','CNPJ/CPF'],['Cidade'],['Endereco','text','Endereço'],['Fone','tel'],['Contato_Padrao','text','Contato'],['Email','email']]},
+ Equipamentos:{t:'Patrimônio',k:'ID_Equipamento',cols:['ID_Equipamento','Instrumento','Categoria','Serial','Unidade'],f:[['ID_Cliente','sel:Clientes','Cliente'],['Instrumento'],['Categoria','opt:Analisador,Equipamento,Instrumento'],['Fabricante'],['Serial'],['Unidade'],['Setor'],['Data_Instalacao','date','Instalação']]},
  Chamados:{t:'Chamados',k:'ID_Chamado',hide:1,cols:[],f:[]},
  Pecas_Servicos:{t:'Peças e Serviços',k:'ID_Catalogo',cols:['ID_Catalogo','Descricao','Tipo','Valor_Padrao'],f:[['Descricao','text','Descrição'],['Tipo','opt:Peça,Serviço'],['Codigo','text','Código'],['Unidade','opt:un,h,kit,serviço'],['Valor_Padrao','number','Valor padrão (R$)'],['Ativo','opt:Sim,Não']]}
 };
@@ -447,9 +447,15 @@ function cad(){
   return `<h2>Cadastro</h2><div class="sub">${Object.keys(SC).filter(k=>!SC[k].hide).map(k=>`<button class="${k===e?'on':''}" onclick="S.sub='${k}';S.edit=null;render()">${SC[k].t}</button>`).join('')}</div>
   <div class="card"><div class="grid">${s.f.map(([n,t='text',lb])=>campo(n,t,lb||n,r[n])).join('')}</div>
   <div class="row"><button class="btn" onclick="salvarForm()">${r[s.k]?'Atualizar':'Cadastrar'}</button>${r[s.k]?'<button class="btn sec" onclick="S.edit=null;render()">Cancelar</button>':''}</div></div>
-  <div class="card tw"><table><tr>${s.cols.map(c=>`<th>${c.replace('_',' ')}</th>`).join('')}</tr>${cache(e).map(x=>`<tr class="cl" onclick='S.edit=${JSON.stringify(x).replace(/'/g,"&#39;")};render()'>${s.cols.map(c=>`<td>${x[c]??''}</td>`).join('')}</tr>`).join('')||'<tr><td class="soon">Nenhum registro.</td></tr>'}</table></div>`}
+  <div class="card tw"><table><tr>${s.cols.map(c=>`<th>${c==='CNPJ_CPF'?'CNPJ/CPF':c.replace('_',' ')}</th>`).join('')}</tr>${cache(e).map(x=>`<tr class="cl" onclick='S.edit=${JSON.stringify(x).replace(/'/g,"&#39;")};render()'>${s.cols.map(c=>`<td>${x[c]??''}</td>`).join('')}</tr>`).join('')||'<tr><td class="soon">Nenhum registro.</td></tr>'}</table></div>`}
+function docFmt(v,t){const d=String(v).replace(/\D/g,''),p=t==='CPF'?[3,3,3,2]:[2,3,3,4,2],sp=t==='CPF'?['.','.','-']:['.','.','/','-'];let o='',i=0;p.forEach((n,k)=>{const x=d.slice(i,i+n);if(!x)return;o+=(k?sp[k-1]:'')+x;i+=n});return o}
+function docTp(){const r=document.querySelector('input[name=doctp]:checked');return r?r.value:''}
+function docMask(inp){let t=docTp();const d=inp.value.replace(/\D/g,'');if(!t&&d.length>11){t='CNPJ';const r=document.querySelector('input[name=doctp][value=CNPJ]');if(r)r.checked=true}inp.value=docFmt(inp.value,t||(d.length>11?'CNPJ':'CPF'));marcar()}
+function docRadio(){const i=document.querySelector('#docin');if(i)docMask(i)}
 function campo(n,t,lb,v=''){
   let h;
+  if(t==='doc'){const r=S.edit||{},d=String(v||'').replace(/\D/g,''),tp=r.Doc_Tipo||(d?(d.length===11?'CPF':'CNPJ'):'');
+   return `<div><label>${lb}</label><div style="display:flex;gap:18px;margin:2px 0 6px">${['CNPJ','CPF'].map(x=>`<label class="seltg"><input type="radio" name="doctp" value="${x}"${tp===x?' checked':''} onchange="docRadio()"> ${x}</label>`).join('')}</div><input class="fld" id="docin" data-n="${n}" inputmode="numeric" placeholder=" " oninput="docMask(this)" value="${esc(v||'')}"></div>`}
   if(t.startsWith('opt:')||t.startsWith('sel:')){
     const o=t.startsWith('opt:')?t.slice(4).split(',').map(x=>[x,x]):rc(cache(t.slice(4)),SC[t.slice(4)].k).map(x=>[x[SC[t.slice(4)].k],x.Nome]);
     h=`<select class="fld" data-n="${n}"><option value=""></option>${o.map(([a,b])=>`<option value="${a}" ${a==v?'selected':''}>${b}</option>`).join('')}</select>`}
@@ -458,6 +464,7 @@ function campo(n,t,lb,v=''){
 function salvarForm(){
   const rec={...(S.edit||{})};document.querySelectorAll('.fld[data-n]').forEach(i=>rec[i.dataset.n]=i.value);
   const ob=SC[S.sub].f[0][0]; if(!rec[ob])return toast('Preencha: '+ob);
+  if(S.sub==='Clientes'){const d=(rec.CNPJ_CPF||'').replace(/\D/g,''),t=docTp();if(d){if(d.length!==11&&d.length!==14)return toast('CNPJ tem 14 dígitos e CPF tem 11');const real=d.length===11?'CPF':'CNPJ';if(t&&t!==real)return toast('O número tem '+d.length+' dígitos, mas o tipo marcado é '+t);rec.Doc_Tipo=real}else rec.Doc_Tipo=''}
   S.edit=null;gravar(S.sub,rec)}
 function marcar(){document.querySelectorAll('.fld').forEach(i=>i.classList.toggle('f',i.value!==''))}
 document.addEventListener('input',e=>e.target.classList.contains('fld')&&e.target.classList.toggle('f',e.target.value!==''));
