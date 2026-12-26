@@ -41,6 +41,8 @@ tr.on>td{background:var(--ice)}tr.acts td{background:#F6FBF8;border-bottom:1px s
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0}
 .kpi{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#F6FBF8}.kpi b{display:block;font-size:22px;color:var(--gd)}.kpi span{font-size:12px;color:var(--gray)}
 p.k{font-weight:800;color:var(--gray);font-size:13px;margin:16px 0 4px}
+.bol{width:22px;height:22px;border-radius:50%;border:2px solid var(--g);background:#fff;display:inline-block;cursor:pointer;vertical-align:middle;box-sizing:border-box}.bol.on{background:var(--g);box-shadow:inset 0 0 0 3px #fff}
+.seltg{display:inline-flex;align-items:center;gap:8px;font-weight:800;cursor:pointer;user-select:none}.seltg input{width:20px;height:20px;accent-color:var(--g);margin:0}
 </style></head><body>
 
 <section id="login" class="card">
@@ -62,14 +64,14 @@ p.k{font-weight:800;color:var(--gray);font-size:13px;margin:16px 0 4px}
 
 <script>
 const $=s=>document.querySelector(s), LS=localStorage;
-const S={api:LS.dg_api||'',token:LS.dg_tok||'',user:JSON.parse(LS.dg_user||'null'),aba:'home',sub:'Clientes',edit:null};
+const S={api:LS.dg_api||'',token:LS.dg_tok||'',user:JSON.parse(LS.dg_user||'null'),aba:'home',sub:'Clientes',edit:null,ano:new Date().getFullYear()};
 const SC={ // esquemas dos cadastros
  Clientes:{t:'Clientes',k:'ID_Cliente',cols:['ID_Cliente','Nome','Cidade','Fone'],f:[['Nome'],['Cidade'],['Endereco'],['Fone','tel'],['Contato_Padrao','text','Contato'],['Email','email']]},
  Equipamentos:{t:'Analisadores, Equipamentos e Instrumentos',k:'ID_Equipamento',cols:['ID_Equipamento','Instrumento','Categoria','Serial'],f:[['ID_Cliente','sel:Clientes','Cliente'],['Instrumento'],['Categoria','opt:Analisador,Equipamento,Instrumento'],['Fabricante'],['Serial'],['Setor'],['Data_Instalacao','date','Instalação']]},
  Chamados:{t:'Chamados',k:'ID_Chamado',hide:1,cols:[],f:[]},
  Pecas_Servicos:{t:'Peças e Serviços',k:'ID_Catalogo',cols:['ID_Catalogo','Descricao','Tipo','Valor_Padrao'],f:[['Descricao','text','Descrição'],['Tipo','opt:Peça,Serviço'],['Codigo','text','Código'],['Unidade','opt:un,h,kit,serviço'],['Valor_Padrao','number','Valor padrão (R$)'],['Ativo','opt:Sim,Não']]}
 };
-const ABAS=[['home','Home'],['os','Ordens de Serviço'],['cad','Cadastro'],['ext','Extrato Pessoal'],['adm','Administração']];
+const ABAS=[['home','Home'],['os','Ordens de Serviço'],['cad','Cadastro'],['ext','Extrato Pessoal'],['adm','Administração'],['aud','Auditoria']];
 const cache=e=>JSON.parse(LS['dc_'+e]||'[]'), fila=()=>JSON.parse(LS.dq||'[]');
 const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2600)};
 
@@ -90,7 +92,7 @@ function sair(){['dg_tok','dg_user'].forEach(k=>LS.removeItem(k));Object.keys(LS
 async function atualizar(){
   if(!navigator.onLine)return;
   try{await sincronizar();for(const e in SC)LS['dc_'+e]=JSON.stringify((await api('listar',{entidade:e})).linhas);
-      LS.dc_OS=JSON.stringify((await api('listar',{entidade:'OS'})).linhas);LS.dg_tec=JSON.stringify((await api('tecnicos')).linhas);LS.dc_Atendimentos=JSON.stringify((await api('listar',{entidade:'Atendimentos'})).linhas);LS.dc_Avisos=JSON.stringify((await api('avisosListar')).linhas);LS.dc_Videos=JSON.stringify((await api('videosListar')).linhas);render()}
+      LS.dc_OS=JSON.stringify((await api('listar',{entidade:'OS',ano:S.ano})).linhas);try{const A=await api('anos');LS.dg_anos=JSON.stringify(A.anos);if(!A.anos.includes(S.ano))S.ano=A.atual}catch(_){}LS.dg_tec=JSON.stringify((await api('tecnicos')).linhas);LS.dc_Atendimentos=JSON.stringify((await api('listar',{entidade:'Atendimentos',ano:S.ano})).linhas);LS.dc_Avisos=JSON.stringify((await api('avisosListar')).linhas);LS.dc_Videos=JSON.stringify((await api('videosListar')).linhas);render()}
   catch(e){if(/Sessão/.test(e.message))sair()}
 }
 let LG='';
@@ -111,10 +113,10 @@ async function gravar(ent,rec){
 function pill(){const p=$('#pill'),n=fila().length,on=navigator.onLine;p.className='pill'+(on?'':' off');p.textContent=(on?'Online':'Offline')+(n?` · ${n} pendente(s)`:'')}
 
 function iniciar(){$('#login').classList.add('hide');$('#app').classList.remove('hide');{const a=S.user.Perfil==='Gestor';$('#quem').textContent=S.user.Nome+' ▾';$('#quem').className='who '+(a?'adm':'tec');$('#um').className=a?'adm':'tec'}
-  $('#nav').innerHTML=ABAS.map(([k,n])=>`<button data-k="${k}" onclick="S.aba='${k}';S.users=null;S.edit=null;S.eos=null;S.uedit=null;S.aedit=null;S.vedit=null;S.open=null;S.mst=null;S.msp=null;render()">${n}</button>`).join('');pill();render();if(S.user.Trocar_Senha==='Sim')trocarSenhaUI(true);else atualizar()}
+  $('#nav').innerHTML=ABAS.filter(([k])=>k!=='aud'||S.user.Perfil==='Gestor').map(([k,n])=>`<button data-k="${k}" onclick="S.aba='${k}';S.users=null;S.edit=null;S.eos=null;S.uedit=null;S.aedit=null;S.vedit=null;S.open=null;S.mst=null;S.msp=null;render()">${n}</button>`).join('');pill();render();if(S.user.Trocar_Senha==='Sim')trocarSenhaUI(true);else atualizar()}
 function render(){
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.k===S.aba));
-  const v={home,os,cad,ext,adm,nova,agenda}[S.aba]();$('#main').innerHTML=v;marcar();if(S.aba==='nova')initNova();if(S.aba==='agenda')initAgenda();if(S.aba==='ext')PU=pad($('#pu'));
+  const v={home,os,cad,ext,adm,nova,agenda,aud}[S.aba]();$('#main').innerHTML=v;marcar();if(S.aba==='nova')initNova();if(S.aba==='agenda')initAgenda();if(S.aba==='ext')PU=pad($('#pu'));
 }
 const soon=t=>`<h2>${t}</h2><div class="card soon">Esta área entra na próxima etapa.</div>`;
 function home(){return `<div class="row" style="align-items:center;margin:6px 0 14px"><h2 style="margin:0">Home</h2><button class="btn hb" onclick="S.pre=null;S.eos=null;S.aba='nova';render()">+Nova O.S.</button>${S.user.Perfil==='Gestor'?`<button class="btn sec hb" onclick="S.edit=null;S.aba='agenda';render()">Agendar Chamado</button>`:''}</div>
@@ -122,12 +124,57 @@ function home(){return `<div class="row" style="align-items:center;margin:6px 0 
  ${avisosHome()}
  ${dashHome()}`}
 const fd=s=>s?new Date(s).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'';
-function osTab(L){const G=S.user.Perfil==='Gestor';return `<div class="card tw"><table><tr><th>OS</th><th>Abertura</th><th>Fechamento</th><th>Equipamento</th><th>Serial</th><th>Cliente</th><th>Status</th></tr>`+
+function anoSel(){const A=LSj('dg_anos');const L=A.length?A:[S.ano];return `<div style="display:flex;align-items:center;gap:8px;margin:0 0 8px"><b>Ano:</b><select style="width:auto" onchange="mudarAno(this.value)">${L.map(a=>`<option${a===S.ano?' selected':''}>${a}</option>`).join('')}</select></div>`}
+async function mudarAno(a){if(!navigator.onLine){toast('Trocar de ano exige internet');render();return}S.ano=+a;S.open=null;toast('Carregando '+a+'…');await atualizar()}
+function osTab(L){const G=S.user.Perfil==='Gestor',T=L.length;L=[...L].sort((a,b)=>new Date(b.DataHora_Abertura)-new Date(a.DataHora_Abertura)).slice(0,30);return anoSel()+`<div class="card tw"><table><tr><th>OS</th><th>Abertura</th><th>Fechamento</th><th>Equipamento</th><th>Serial</th><th>Cliente</th><th>Status</th></tr>`+
  (L.map(o=>{const op=S.open===o.ID_OS,st=o.Status,blq=['Assinada pelo cliente','Faturada'].includes(st),canc=st==='Cancelada',id=o.ID_OS;
  const acoes=(o.ID_PDF_Drive?`<button class="btn sec" onclick="verPdf('${id}')">PDF / Imprimir</button>${blq||canc?'':`<button class="btn" onclick="enviar('${id}')">Enviar ao cliente</button>`}`:'<span class="soon">PDF ainda não disponível.</span>')
   +(G?(blq?`<span class="pill">🔒 ${st==='Faturada'?'OS faturada':'Assinada pelo cliente'}: bloqueada</span>`:canc?'<span class="pill off">OS cancelada</span>':`<button class="btn sec" onclick="editarOS('${id}')">Editar OS</button>${st==='Concluída'?`<button class="btn sec" onclick="reabrirOS('${id}')">Reabrir OS</button>`:''}<button class="btn sec" onclick="excluirOS('${id}')">Excluir OS</button>`):'');
  return `<tr class="cl${op?' on':''}" data-id="${id}" onclick="tg(this)"><td>${id}</td><td>${fd(o.DataHora_Abertura)}</td><td>${fd(o.DataHora_Fechamento)}</td><td>${esc(o['Equipamento (auto)'])}</td><td>${esc(o['Serial (auto)'])}</td><td>${esc(o['Cliente (auto)'])}</td><td>${esc(st)}</td></tr>
- <tr class="acts${op?'':' hide'}"><td colspan="7"><div class="row" style="margin:0;align-items:center">${acoes}</div></td></tr>`}).join('')||'<tr><td colspan="7" class="soon">Nenhuma OS ainda.</td></tr>')+'</table>'+(L.length?'<p class="soon" style="margin:8px 0 0">Clique em uma OS para ver as ações.</p>':'')+'</div>'}
+ <tr class="acts${op?'':' hide'}"><td colspan="7"><div class="row" style="margin:0;align-items:center">${acoes}</div></td></tr>`}).join('')||'<tr><td colspan="7" class="soon">Nenhuma OS ainda.</td></tr>')+'</table>'+(L.length?'<p class="soon" style="margin:8px 0 0">Clique em uma OS para ver as ações.'+(T>30?` Mostrando as 30 últimas de ${T} OS${G?'; use o menu Auditoria para pesquisar as demais':''}.`:'')+'</p>':'')+'</div>'}
+
+// ---------- Auditoria (somente Gestor): busca em todas as planilhas anuais numa única chamada ----------
+function audEst(){return S.au||(S.au={cli:'',eq:'',serial:'',de:'',ate:'',res:null,sel:{},trunc:false,busy:false})}
+function aud(){
+  if(S.user.Perfil!=='Gestor')return '<h2>Auditoria</h2><div class="card soon">Acesso restrito a gestores.</div>';
+  const A=audEst(),eqs=rc(cache('Equipamentos'),'ID_Equipamento').filter(e=>!A.cli||e.ID_Cliente===A.cli);
+  const R=A.res,n=R?R.filter(o=>A.sel[o.ID_OS]).length:0,tot=R?R.length:0;
+  return `<h2>Auditoria</h2><div class="card"><div class="grid">
+   <div><label>Cliente</label><select class="fld" onchange="audSet('cli',this.value);S.au.eq='';render()"><option value=""></option>${rc(cache('Clientes'),'ID_Cliente').map(c=>`<option value="${c.ID_Cliente}"${c.ID_Cliente===A.cli?' selected':''}>${esc(c.Nome)}</option>`).join('')}</select></div>
+   <div><label>Equipamento</label><select class="fld" onchange="audSet('eq',this.value)"><option value=""></option>${eqs.map(e=>`<option value="${e.ID_Equipamento}"${e.ID_Equipamento===A.eq?' selected':''}>${esc(e.Instrumento)} · ${esc(e.Serial)}</option>`).join('')}</select></div>
+   <div><label>Serial</label><input class="fld" placeholder=" " value="${esc(A.serial)}" oninput="audSet('serial',this.value)"></div>
+   <div><label>Período: de</label><input class="fld" type="date" placeholder=" " value="${A.de}" onchange="audSet('de',this.value)"></div>
+   <div><label>até</label><input class="fld" type="date" placeholder=" " value="${A.ate}" onchange="audSet('ate',this.value)"></div></div>
+   <div class="row"><button class="btn" onclick="audBuscar()"${A.busy?' disabled':''}>${A.busy?'Buscando…':'Buscar'}</button><button class="btn sec" onclick="S.au=null;render()">Limpar</button></div></div>
+  ${R?`<div class="card tw"><div class="row" style="align-items:center;margin:0 0 10px">
+   <label class="seltg"><input type="checkbox" id="audAll" ${n===tot&&tot?'checked':''} onchange="audTodos(this.checked)"> Seleção</label>
+   <span class="soon">${n} de ${tot} selecionada${n===1?'':'s'}</span>
+   <button class="btn sec" onclick="audExportar()"${n?'':' disabled'}>Exportar</button><button class="btn" onclick="audBaixar()"${n?'':' disabled'}>Download Seleção</button></div>
+   <table><tr><th></th><th>OS</th><th>Abertura</th><th>Cliente</th><th>Equipamento</th><th>Serial</th><th>Status</th></tr>${R.map(o=>`<tr><td><span class="bol${A.sel[o.ID_OS]?' on':''}" onclick="audTg('${o.ID_OS}')"></span></td><td>${o.ID_OS}</td><td>${fd(o.DataHora_Abertura)}</td><td>${esc(o.Cliente)}</td><td>${esc(o.Equipamento)}</td><td>${esc(o.Serial)}</td><td>${esc(o.Status)}</td></tr>`).join('')||'<tr><td colspan="7" class="soon">Nenhuma OS encontrada com esses filtros.</td></tr>'}</table>
+   ${A.trunc?'<p class="soon">Mostrando as 1.000 mais recentes; refine o filtro para ver as demais.</p>':''}</div>`:''}`}
+function audSet(k,v){audEst()[k]=v}
+function audTg(id){const A=audEst();A.sel[id]=!A.sel[id];render();}
+function audTodos(on){const A=audEst();A.sel={};if(on)A.res.forEach(o=>A.sel[o.ID_OS]=true);render()}
+async function audBuscar(){
+  if(!navigator.onLine)return toast('A Auditoria exige internet');
+  const A=audEst();if(A.de&&A.ate&&A.de>A.ate)return toast('A data inicial é maior que a final');
+  A.busy=true;render();
+  try{const j=await api('auditoriaBuscar',{cliente:A.cli,equipamento:A.eq,serial:A.serial,de:A.de,ate:A.ate});
+    A.res=j.linhas;A.trunc=!!j.truncado;A.sel={};j.linhas.forEach(o=>A.sel[o.ID_OS]=true)}catch(e){toast(e.message)}
+  A.busy=false;render()}
+const audIds=()=>{const A=audEst();return A.res.filter(o=>A.sel[o.ID_OS]).map(o=>o.ID_OS)};
+function baixarB64(b64,nome,tipo){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([Uint8Array.from(atob(b64),c=>c.charCodeAt(0))],{type:tipo}));a.download=nome;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
+async function audExportar(){
+  const A=audEst(),ids=audIds();if(!ids.length)return toast('Nenhuma OS selecionada');
+  const cn=A.cli?(cache('Clientes').find(c=>c.ID_Cliente===A.cli)||{}).Nome:'',f=[cn&&'Cliente: '+cn,A.eq&&'Equipamento: '+((cache('Equipamentos').find(e=>e.ID_Equipamento===A.eq)||{}).Instrumento||''),A.serial&&'Serial: '+A.serial,(A.de||A.ate)&&'Período: '+(A.de?dataBR(A.de):'início')+' a '+(A.ate?dataBR(A.ate):'hoje')].filter(Boolean).join(' · ');
+  toast('Gerando PDF…');try{const j=await api('auditoriaPdf',{ids,filtros:f});baixarB64(j.pdf,'Auditoria_OS_'+new Date().toISOString().slice(0,10)+'.pdf','application/pdf')}catch(e){toast(e.message)}}
+async function audBaixar(){
+  const ids=audIds();if(!ids.length)return toast('Nenhuma OS selecionada');
+  const L=8,partes=Math.ceil(ids.length/L);let sem=0;
+  try{for(let p=0;p<partes;p++){toast(`Baixando ${p+1} de ${partes}…`);const j=await api('auditoriaZip',{ids:ids.slice(p*L,p*L+L)});sem+=j.semPdf||0;
+      if(j.arquivo)baixarB64(j.arquivo,partes>1?j.nome.replace(/(\.\w+)$/,'_parte'+(p+1)+'$1'):j.nome,j.tipo);await new Promise(r=>setTimeout(r,700))}
+    toast(sem?`Concluído. ${sem} OS sem PDF disponível.`:'Download concluído')}catch(e){toast(e.message)}}
+const dataBR=s=>{const m=String(s||'').match(/^(\d{4})-(\d{2})-(\d{2})/);return m?m[3]+'/'+m[2]+'/'+m[1]:String(s||'')};
 async function editarOS(id){if(!navigator.onLine)return toast('Editar OS requer internet');try{const j=await api('osDados',{id});if(j.bloqueio)return toast(j.bloqueio);S.eos=j;S.pre=null;S.aba='nova';render()}catch(e){toast(e.message)}}
 async function reabrirOS(id){if(!confirm('Reabrir esta OS? Ela volta para "Em atendimento", o fechamento é apagado e links enviados ao cliente deixam de valer.'))return;try{await api('osReabrir',{id});toast('OS reaberta');S.open=null;atualizar()}catch(e){toast(e.message)}}
 function excluirOS(id){dlg(`<b>Excluir OS ${id.split('-').slice(1).join('-')}</b><p class="soon">A OS será marcada como <b>Cancelada</b> e continuará no histórico, com o motivo registrado; o número não é reaproveitado. Links já enviados ao cliente deixam de valer.</p><label>Motivo (obrigatório)</label><textarea class="fld" id="mx" rows="3" placeholder=" "></textarea><div class="row"><button class="btn" onclick="excluirOS2('${id}')">Excluir OS</button></div>`)}
@@ -174,10 +221,10 @@ function iniciarOS(id){S.pre=chById(id);S.eos=null;S.aba='nova';render()}
 function editarCh(id){S.edit=chById(id);S.aba='agenda';render()}
 function cancelarCh(id){if(confirm('Cancelar este chamado?'))gravar('Chamados',{...chById(id),Status:'Cancelado'})}
 function agenda(){
- const r=S.edit||{},emp=JSON.parse(LS.dg_emp||'[]').map(e=>[e.ID_Empresa,e.Nome+' – '+e.CNPJ]),tec=JSON.parse(LS.dg_tec||'[]').map(t=>[t.ID_Usuario,t.Nome]);
+ const r=S.edit||{},emp=JSON.parse(LS.dg_emp||'[]').map(e=>[e.ID_Empresa,e.Nome+' – '+e.CNPJ]),tec=rc(JSON.parse(LS.dg_tec||'[]'),'ID_Usuario').map(t=>[t.ID_Usuario,t.Nome]);
  const dv=r.DataHora_Agendada?new Date(new Date(r.DataHora_Agendada)-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,16):'';
  return `<h2>${r.ID_Chamado?'Reagendar':'Agendar'} Chamado</h2><div class="card" id="agf"><div class="grid">${sel('ID_Empresa','Empresa',emp)}
- <div><label>Cliente</label><select class="fld" data-n="ID_Cliente" onchange="selCliAg(this.value)"><option></option>${cache('Clientes').map(c=>opt(c.ID_Cliente,esc(c.Nome))).join('')}</select></div>
+ <div><label>Cliente</label><select class="fld" data-n="ID_Cliente" onchange="selCliAg(this.value)"><option></option>${rc(cache('Clientes'),'ID_Cliente').map(c=>opt(c.ID_Cliente,esc(c.Nome))).join('')}</select></div>
  <div><label>Equipamento</label><select class="fld" data-n="ID_Equipamento" id="seq"><option></option></select></div>
  ${campo('DataHora_Agendada','datetime-local','Data e hora',dv)}${sel('ID_Tecnico','Técnico',tec)}</div>
  <br><label>Motivo</label><textarea class="fld" data-n="Motivo" rows="2"></textarea>
@@ -185,12 +232,13 @@ function agenda(){
 function initAgenda(){const r=S.edit||{},f=n=>document.querySelector(`#agf [data-n=${n}]`);
  f('ID_Empresa').value=r.ID_Empresa||'';f('ID_Cliente').value=r.ID_Cliente||'';selCliAg(r.ID_Cliente||'');f('ID_Equipamento').value=r.ID_Equipamento||'';
  f('ID_Tecnico').value=r.ID_Tecnico||S.user.ID_Usuario;f('Motivo').value=r.Motivo||'';marcar()}
-function selCliAg(id){$('#seq').innerHTML='<option></option>'+cache('Equipamentos').filter(e=>e.ID_Cliente===id).map(e=>opt(e.ID_Equipamento,esc(e.Instrumento)+' · '+esc(e.Serial))).join('');marcar()}
+function selCliAg(id){$('#seq').innerHTML='<option></option>'+rc(cache('Equipamentos'),'ID_Equipamento').filter(e=>e.ID_Cliente===id).map(e=>opt(e.ID_Equipamento,esc(e.Instrumento)+' · '+esc(e.Serial))).join('');marcar()}
 function salvarCh(){const rec={...(S.edit||{})};document.querySelectorAll('#agf [data-n]').forEach(i=>rec[i.dataset.n]=i.value);
  for(const k of ['ID_Empresa','ID_Cliente','DataHora_Agendada'])if(!rec[k])return toast('Preencha: '+k.replace(/_/g,' '));
  rec.Status=S.edit&&S.edit.ID_Chamado?'Reagendado':'Agendado';S.edit=null;S.aba='home';gravar('Chamados',rec);render()}
 function prefill(){const c=S.pre,f=n=>document.querySelector(`#osf [data-n=${n}]`);
  f('ID_Empresa').value=c.ID_Empresa||'';f('ID_Cliente').value=c.ID_Cliente||'';selCli(c.ID_Cliente);f('ID_Equipamento').value=c.ID_Equipamento||'';selEq(c.ID_Equipamento);f('Motivo_Chamado').value=c.Motivo||'';marcar()}
+const rc=(L,k)=>[...L].sort((a,b)=>String(b[k]).localeCompare(String(a[k]),undefined,{numeric:true})); // mais recente primeiro
 const opt=(a,b)=>`<option value="${a}">${b}</option>`;
 const sel=(n,l,o)=>`<div><label>${l}</label><select class="fld" data-n="${n}"><option></option>${o.map(([a,b])=>opt(a,b)).join('')}</select></div>`;
 const par=a=>a.map(x=>[x,x]);
@@ -199,7 +247,7 @@ function nova(){
  const emp=JSON.parse(LS.dg_emp||'[]').map(e=>[e.ID_Empresa,e.Nome+' – '+e.CNPJ]);
  const E=S.eos,num=E?E.os.ID_OS.split('-').slice(1).join('-'):'';
  return `<h2>${E?'Editar Ordem de Serviço N° '+num:'Nova Ordem de Serviço'}</h2><div id="osf"><div class="card"><div class="grid">${E?`<div><label>Empresa emissora</label><input class="fld f" disabled value="${esc(E.os.Empresa_Nome)} – ${esc(E.os.Empresa_CNPJ)}"></div>`:sel('ID_Empresa','Empresa emissora',emp)}${sel('Tipo','Tipo',par(['Corretiva','Preventiva','Instalação','Calibração','Validação','Treinamento']))}
- <div><label>Cliente</label><select class="fld" data-n="ID_Cliente" onchange="selCli(this.value)"><option></option>${cache('Clientes').map(c=>opt(c.ID_Cliente,c.Nome)).join('')}</select></div>
+ <div><label>Cliente</label><select class="fld" data-n="ID_Cliente" onchange="selCli(this.value)"><option></option>${rc(cache('Clientes'),'ID_Cliente').map(c=>opt(c.ID_Cliente,c.Nome)).join('')}</select></div>
  <div><label>Equipamento</label><select class="fld" data-n="ID_Equipamento" id="seq" onchange="selEq(this.value)"><option></option></select></div>
  ${campo('Setor','text','Setor')}${campo('Contato','text','Contato')}${campo('Email_Cliente','email','E-mail do cliente')}</div>
  <br><label>Motivo do chamado</label><textarea class="fld" data-n="Motivo_Chamado" rows="2"></textarea><br><br><label>Descrição do atendimento</label><textarea class="fld" data-n="Descricao_Atendimento" rows="3"></textarea><br><br><label>Observações</label><textarea class="fld" data-n="Observacoes" rows="2"></textarea></div>
@@ -228,11 +276,11 @@ function addFotos(inp){[...inp.files].forEach(f=>{if(FT.length>=6)return toast('
   c.getContext('2d').drawImage(im,0,0,c.width,c.height);FT.push(c.toDataURL('image/jpeg',.6));URL.revokeObjectURL(im.src);fotosUI()};im.src=URL.createObjectURL(f)});inp.value=''}
 function fotosUI(){$('#fts').innerHTML=FT.map((d,i)=>`<div style="position:relative"><img src="${d}" style="height:80px;border-radius:8px;border:1px solid var(--line)"><button class="btn" style="position:absolute;top:-8px;right:-8px;padding:0 9px" onclick="FT.splice(${i},1);fotosUI()">×</button></div>`).join('')}
 function selCli(id){const c=cache('Clientes').find(x=>x.ID_Cliente===id)||{},f=n=>document.querySelector(`[data-n=${n}]`);
- f('Contato').value=c.Contato_Padrao||'';f('Email_Cliente').value=c.Email||'';$('#seq').innerHTML='<option></option>'+cache('Equipamentos').filter(e=>e.ID_Cliente===id).map(e=>opt(e.ID_Equipamento,e.Instrumento+' · '+e.Serial)).join('');marcar()}
+ f('Contato').value=c.Contato_Padrao||'';f('Email_Cliente').value=c.Email||'';$('#seq').innerHTML='<option></option>'+rc(cache('Equipamentos'),'ID_Equipamento').filter(e=>e.ID_Cliente===id).map(e=>opt(e.ID_Equipamento,e.Instrumento+' · '+e.Serial)).join('');marcar()}
 function selEq(id){const e=cache('Equipamentos').find(x=>x.ID_Equipamento===id)||{};document.querySelector('[data-n=Setor]').value=e.Setor||'';marcar()}
 function addAt(){$('#ats').insertAdjacentHTML('beforeend','<div class="grid at" style="margin:8px 0"><div><label>Data</label><input class="fld" type="date"></div><div><label>Início</label><input class="fld" type="time"></div><div><label>Término</label><input class="fld" type="time"></div></div>')}
 function addIt(){$('#its').insertAdjacentHTML('beforeend',`<div class="grid it" style="margin:8px 0;padding-top:10px;border-top:1px dashed var(--line);align-items:end">
- <div><label>Do catálogo (opcional)</label><select class="fld" data-i onchange="catIt(this)"><option value="">Escolher…</option>${cache('Pecas_Servicos').map(p=>opt(p.ID_Catalogo,esc(p.Descricao))).join('')}</select></div>
+ <div><label>Do catálogo (opcional)</label><select class="fld" data-i onchange="catIt(this)"><option value="">Escolher…</option>${rc(cache('Pecas_Servicos'),'ID_Catalogo').map(p=>opt(p.ID_Catalogo,esc(p.Descricao))).join('')}</select></div>
  <div><label>Descrição</label><input class="fld" data-i placeholder=" "></div>
  <div><label>Quantidade</label><input class="fld" data-i type="number" min="0" placeholder=" " value="1"></div>
  <div><label>Valor unitário (R$)</label><input class="fld" data-i type="number" step="0.01" placeholder=" "></div>
@@ -290,7 +338,7 @@ function cad(){
 function campo(n,t,lb,v=''){
   let h;
   if(t.startsWith('opt:')||t.startsWith('sel:')){
-    const o=t.startsWith('opt:')?t.slice(4).split(',').map(x=>[x,x]):cache(t.slice(4)).map(x=>[x[SC[t.slice(4)].k],x.Nome]);
+    const o=t.startsWith('opt:')?t.slice(4).split(',').map(x=>[x,x]):rc(cache(t.slice(4)),SC[t.slice(4)].k).map(x=>[x[SC[t.slice(4)].k],x.Nome]);
     h=`<select class="fld" data-n="${n}"><option value=""></option>${o.map(([a,b])=>`<option value="${a}" ${a==v?'selected':''}>${b}</option>`).join('')}</select>`}
   else{if(t==='date'&&v)v=String(v).slice(0,10);h=`<input class="fld" data-n="${n}" type="${t}" placeholder=" " value="${String(v).replace(/"/g,'&quot;')}">`}
   return `<div><label>${lb}</label>${h}</div>`}
