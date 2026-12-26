@@ -3,6 +3,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>DiagOS</title>
 <link rel="icon" href="logo.jpg">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0E9444">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="DiagOS">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 :root{--g:#2DB56E;--gd:#0E9444;--gray:#6D6E71;--txt:#414042;--ice:#E4F3EC;--empty:#ECEDEE;--line:#D9DBDC}
@@ -35,7 +40,7 @@ tr.on>td{background:var(--ice)}tr.acts td{background:#F6FBF8;border-bottom:1px s
 .who{border:0;border-radius:99px;padding:7px 16px;font:800 13px Nunito;cursor:pointer}
 .who.tec{background:#DCEBFB;color:#1B5FAA}.who.adm{background:#FADBD8;color:#B3261E}
 #um{position:absolute;right:0;top:calc(100% + 6px);min-width:100%;z-index:8;border-radius:12px;overflow:hidden;max-height:0;transition:max-height .2s ease}
-#um.open{max-height:130px;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+#um.open{max-height:170px;box-shadow:0 6px 18px rgba(0,0,0,.18)}
 #um button{display:block;width:100%;border:0;padding:11px 18px;font:800 13px Nunito;text-align:left;cursor:pointer;white-space:nowrap}
 #um.tec button{background:#DCEBFB;color:#1B5FAA}#um.adm button{background:#FADBD8;color:#B3261E}#um button:hover{filter:brightness(.94)}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0}
@@ -54,7 +59,7 @@ p.k{font-weight:800;color:var(--gray);font-size:13px;margin:16px 0 4px}
 </section>
 
 <div id="app" class="hide">
-<header><img src="logo.jpg" alt="DiagOS"><span class="sp"></span><span id="pill" class="pill">Online</span><div class="umenu"><button id="quem" class="who" onclick="mu(event)"></button><div id="um"><button onclick="trocarSenhaUI(false)">Mudar Senha</button><button onclick="sair()">Sair</button></div></div></header>
+<header><img src="logo.jpg" alt="DiagOS"><span class="sp"></span><span id="pill" class="pill">Online</span><div class="umenu"><button id="quem" class="who" onclick="mu(event)"></button><div id="um"><button onclick="trocarSenhaUI(false)">Mudar Senha</button><button id="inst" style="display:none" onclick="instalar()">Instalar aplicativo</button><button onclick="sair()">Sair</button></div></div></header>
 <nav id="nav"></nav><main id="main"></main></div>
 <div id="dlg" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);padding:12px;z-index:9"></div>
 <div id="fw" style="display:none;position:fixed;right:24px;top:90px;width:560px;height:70vh;min-width:320px;min-height:260px;resize:both;overflow:hidden;background:#fff;border:2px solid var(--g);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.25);z-index:8">
@@ -83,7 +88,7 @@ async function entrar(){
   try{
     if(!$('#urlbox').classList.contains('hide'))S.api=$('#api').value.trim();if(!S.api)throw new Error('Informe a URL da API')
     const j=await api('login',{login:$('#lg').value.trim(),senha:$('#pw').value});
-    LS.dg_api=S.api;LS.dg_tok=S.token=j.token;LS.dg_user=JSON.stringify(S.user=j.usuario);LS.dg_emp=JSON.stringify(j.empresas);
+    LS.dg_api=S.api;LS.dg_tok=S.token=j.token;carregarTema();LS.dg_user=JSON.stringify(S.user=j.usuario);LS.dg_emp=JSON.stringify(j.empresas);
     iniciar();
   }catch(e){$('#msg').textContent=navigator.onLine?e.message:'Primeiro login exige internet.'}
 }
@@ -307,7 +312,7 @@ function adm(){
   <tr class="acts${op?'':' hide'}"><td colspan="8"><div class="row" style="margin:0"><button class="btn sec" onclick="uEdit('${u.ID_Usuario}')">Editar</button><button class="btn sec" onclick="uReset('${u.ID_Usuario}')">Redefinir senha</button><button class="btn sec" onclick="uDel('${u.ID_Usuario}')">Excluir</button></div></td></tr>`}).join('');
  return `<h2>Área Administrativa</h2>${masterBanner()}<div class="card tw"><b>Usuários e técnicos (${S.users.length}/50)</b><table><tr><th>Nome</th><th>Login</th><th>Perfil</th><th>CREA/CONFEA</th><th>E-mail</th><th>Assinatura</th><th>Ativo</th><th>Último acesso</th></tr>${rows}</table><p class="soon" style="margin:8px 0 0">Clique em um usuário para ver as ações.</p>
  <div class="row"><button class="btn" onclick="S.uedit={};render()">+ Novo usuário</button></div></div>${S.uedit?formUser():''}
- ${admAvisos()}${admVideos()}${masterCard()}<div class="card soon">Em breve aqui: interface, logo e editor do relatório.</div>`}
+ ${admAvisos()}${admVideos()}${masterCard()}${admInterface()}${admLogo()}${admRelatorio()}`}
 async function carregarUsers(){try{S.users=(await api('usuariosListar')).linhas;S.avs=(await api('avisosListar')).linhas;S.vds=(await api('videosListar')).linhas}catch(e){toast(e.message);S.users=S.users||[];S.avs=S.avs||[];S.vds=S.vds||[]}render()}
 function formUser(){const r=S.uedit;return `<div class="card" id="usf"><b>${r.ID_Usuario?'Editar usuário':'Novo usuário'}</b><br><br><div class="grid">${campo('Nome','text','Nome',r.Nome||'')}${r.ID_Usuario?'':campo('Login','text','Login (sem espaços)','')}${campo('CREA_CONFEA','text','CREA/CONFEA (opcional)',r.CREA_CONFEA||'')}${campo('Email','email','E-mail',r.Email||'')}
  <div><label>Perfil</label><select class="fld f" data-n="Perfil">${['Técnico','Gestor'].map(p=>`<option ${p===(r.Perfil||'Técnico')?'selected':''}>${p}</option>`).join('')}</select></div>
@@ -435,6 +440,70 @@ function mu(e){if(e)e.stopPropagation();$('#um').classList.toggle('open')}
 document.addEventListener('click',()=>$('#um').classList.remove('open'));
 function refrescar(){if(S.token&&navigator.onLine&&['home','os','ext'].includes(S.aba))atualizar()} // não interrompe formulários em preenchimento
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refrescar()});setInterval(refrescar,120000);
+
+// ---------- Interface, logo e relatório (Administração) + PWA ----------
+const TEMA0={g:'#2DB56E',gd:'#0E9444',ice:'#E4F3EC',nome:'DiagOS'};
+const temaLS=()=>{try{return JSON.parse(LS.dg_tema||'null')||{}}catch(_){return {}}};
+function aplicarTema(t,logo){t=t||TEMA0;const r=document.documentElement.style;r.setProperty('--g',t.g);r.setProperty('--gd',t.gd);r.setProperty('--ice',t.ice);document.title=t.nome||'DiagOS';
+  const m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',t.gd);
+  if(logo!==undefined)document.querySelectorAll('img[alt="DiagOS"]').forEach(i=>i.src=logo||'logo.jpg')}
+async function carregarTema(forcar){ // sem login: só aparência; guarda no aparelho para funcionar offline
+  const c=temaLS();if(c.tema)aplicarTema(c.tema,c.logo);if(!S.api||!navigator.onLine)return;
+  try{const j=await api('tema',{v:forcar?'':c.v});if(!j.igual){LS.dg_tema=JSON.stringify({v:j.v,tema:j.tema,logo:j.logo});aplicarTema(j.tema,j.logo)}}catch(_){}}
+function admInterface(){const t=temaLS().tema||TEMA0;
+ return `<div class="card" id="intf"><b>Interface</b><p class="soon">Cores e nome do sistema. A prévia é imediata; clique em Salvar para valer para todos.</p><div class="grid">
+  <div><label>Nome do sistema</label><input class="fld" id="tn" placeholder=" " value="${esc(t.nome)}" maxlength="40" oninput="temaPrev()"></div>
+  <div><label>Cor principal (botões, destaques)</label><input type="color" id="tg" value="${t.g}" oninput="temaPrev()" style="width:100%;height:42px"></div>
+  <div><label>Cor escura (títulos, textos verdes)</label><input type="color" id="tgd" value="${t.gd}" oninput="temaPrev()" style="width:100%;height:42px"></div>
+  <div><label>Cor dos campos preenchidos</label><input type="color" id="ti" value="${t.ice}" oninput="temaPrev()" style="width:100%;height:42px"></div></div>
+  <div class="row"><button class="btn" onclick="temaSalvar()">Salvar interface</button><button class="btn sec" onclick="temaPadrao()">Restaurar cores padrão</button></div></div>`}
+const temaForm=()=>({g:$('#tg').value,gd:$('#tgd').value,ice:$('#ti').value,nome:$('#tn').value.trim()||'DiagOS'});
+function temaPrev(){aplicarTema(temaForm())}
+function temaPadrao(){$('#tg').value=TEMA0.g;$('#tgd').value=TEMA0.gd;$('#ti').value=TEMA0.ice;temaPrev()}
+async function temaSalvar(){try{await api('temaSalvar',{tema:temaForm()});await carregarTema(true);toast('Interface salva')}catch(e){toast(e.message)}}
+function admLogo(){const c=temaLS();
+ return `<div class="card"><b>Logo</b><p class="soon">Aparece no topo do app, na tela de entrada e nos PDFs das próximas OS. Use PNG ou JPG; imagens grandes são reduzidas automaticamente.</p>
+  <img id="lgp" src="${c.logo||'logo.jpg'}" style="max-height:80px;max-width:100%;display:block;margin:6px 0 10px;border:1px solid var(--line);border-radius:8px;padding:6px">
+  <input type="file" accept="image/png,image/jpeg" onchange="logoEsc(this)">
+  <div class="row"><button class="btn" onclick="logoGravar()">Usar este logo</button><button class="btn sec" onclick="logoVolta()">Voltar ao logo original</button></div></div>`}
+function logoEsc(inp){const f=inp.files[0];if(!f)return;S.logoNovo=null;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{
+  const w=Math.min(700,im.width),h=Math.round(im.height*w/im.width),c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),png=/png/.test(f.type);
+  if(!png){x.fillStyle='#fff';x.fillRect(0,0,w,h)}x.drawImage(im,0,0,w,h);let d=c.toDataURL(png?'image/png':'image/jpeg',.9);
+  if(d.length>850000){d=c.toDataURL('image/jpeg',.85)}if(d.length>850000)return toast('Imagem muito pesada; use uma menor');S.logoNovo=d;$('#lgp').src=d};im.onerror=()=>toast('Arquivo de imagem inválido');im.src=r.result};r.readAsDataURL(f)}
+async function logoGravar(){if(!S.logoNovo)return toast('Escolha uma imagem primeiro');try{await api('logoSalvar',{png:S.logoNovo});S.logoNovo=null;await carregarTema(true);toast('Logo trocado');render()}catch(e){toast(e.message)}}
+async function logoVolta(){if(!confirm('Voltar ao logo original?'))return;try{await api('logoRestaurar');S.logoNovo=null;await carregarTema(true);toast('Logo original restaurado');render()}catch(e){toast(e.message)}}
+const BLK={cliente:'Cliente e equipamento',motivo:'Motivo do chamado',descricao:'Descrição do atendimento',observacoes:'Observações',horarios:'Horário de Atendimento',itens:'Peças e serviços (tabela)',totais:'Mão de obra, total e condições',fotos:'Fotos do atendimento',extra:'Texto fixo (termos, avisos)'};
+const REL0=()=>({ordem:Object.keys(BLK),ativos:{cliente:1,motivo:1,descricao:1,observacoes:1,horarios:1,itens:1,totais:1,fotos:1,extra:0},rot:{motivo:'Motivo do chamado',descricao:'Descrição do atendimento',observacoes:'Observações',horarios:'Horário de Atendimento',itens:'Peças e serviços',fotos:'Fotos do atendimento'},cor:'#0E9444',fonte:11,logoAltura:70,extra:'',crea:true,rodape:''});
+async function carregarRel(){S.relLoad=1;S.relErr=null;try{const j=await api('relatorioCarregar');S.rel=j.cfg}catch(e){S.relErr=e.message;toast(e.message)}S.relLoad=0;render()}
+function admRelatorio(){
+ if(!S.rel){if(S.relErr)return '<div class="card"><b>Relatório (PDF da OS)</b><p class="soon">Não foi possível carregar: '+esc(S.relErr)+'</p><button class="btn sec" onclick="carregarRel()">Tentar de novo</button></div>';if(!S.relLoad)carregarRel();return '<div class="card"><b>Relatório (PDF da OS)</b><p class="soon">Carregando…</p></div>'}
+ const K=S.rel,n=K.ordem.length;
+ return `<div class="card" id="relc"><b>Relatório (PDF da OS)</b><p class="soon">Escolha o que aparece no PDF, a ordem e os títulos. O cabeçalho (logo, empresa e número da OS), as assinaturas e o rodapé são fixos. Vale para as OS emitidas a partir de agora; PDFs já emitidos não mudam.</p>
+  ${K.ordem.map((b,i)=>`<div class="row" style="align-items:center;margin:6px 0;gap:8px"><label class="seltg" style="min-width:230px"><input type="checkbox" ${K.ativos[b]?'checked':''} onchange="relAt('${b}',this.checked)"> ${BLK[b]}</label>
+   ${K.rot[b]!==undefined?`<input class="fld" style="flex:1;min-width:150px" placeholder=" " maxlength="60" value="${esc(K.rot[b])}" oninput="S.rel.rot['${b}']=this.value">`:'<span style="flex:1"></span>'}
+   <button class="btn sec" ${i?'':'disabled'} onclick="relMv(${i},-1)">↑</button><button class="btn sec" ${i<n-1?'':'disabled'} onclick="relMv(${i},1)">↓</button></div>`).join('')}
+  <div class="grid" style="margin-top:10px">
+   <div><label>Cor dos títulos</label><input type="color" value="${K.cor}" oninput="S.rel.cor=this.value" style="width:100%;height:42px"></div>
+   <div><label>Tamanho da letra (9 a 14)</label><input class="fld" type="number" min="9" max="14" placeholder=" " value="${K.fonte}" oninput="S.rel.fonte=+this.value"></div>
+   <div><label>Altura do logo (40 a 120)</label><input class="fld" type="number" min="40" max="120" placeholder=" " value="${K.logoAltura}" oninput="S.rel.logoAltura=+this.value"></div>
+   <div><label>CREA/CONFEA do técnico</label><select class="fld" onchange="S.rel.crea=this.value==='1'"><option value="1"${K.crea?' selected':''}>Mostrar (se ele tiver)</option><option value="0"${K.crea?'':' selected'}>Nunca mostrar</option></select></div></div>
+  <label style="margin-top:10px;display:block">Texto fixo (aparece onde o bloco "Texto fixo" estiver, se ligado)</label><textarea class="fld" rows="3" maxlength="600" placeholder=" " oninput="S.rel.extra=this.value">${esc(K.extra)}</textarea>
+  <label style="margin-top:10px;display:block">Rodapé (vazio = endereço padrão)</label><input class="fld" placeholder=" " maxlength="240" value="${esc(K.rodape)}" oninput="S.rel.rodape=this.value">
+  <div class="row"><button class="btn sec" onclick="relPrevia()">Ver prévia em PDF</button><button class="btn" onclick="relSalvar()">Salvar relatório</button><button class="btn sec" onclick="S.rel=REL0();render()">Restaurar padrão</button></div></div>`}
+function relAt(b,v){S.rel.ativos[b]=v}
+function relMv(i,d){const o=S.rel.ordem,j=i+d;if(j<0||j>=o.length)return;[o[i],o[j]]=[o[j],o[i]];render()}
+async function relPrevia(){toast('Gerando prévia…');try{const j=await api('relatorioPrevia',{cfg:S.rel});open(URL.createObjectURL(new Blob([Uint8Array.from(atob(j.pdf),c=>c.charCodeAt(0))],{type:'application/pdf'})))}catch(e){toast(e.message)}}
+async function relSalvar(){try{const j=await api('relatorioSalvar',{cfg:S.rel});S.rel=j.cfg;toast('Relatório salvo');render()}catch(e){toast(e.message)}}
+// PWA: instalação e funcionamento offline do site
+let PI=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();PI=e;$('#inst').style.display='block'});
+window.addEventListener('appinstalled',()=>{PI=null;$('#inst').style.display='none'});
+const ehIOS=/iphone|ipad|ipod/i.test(navigator.userAgent),emApp=window.matchMedia&&matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+if(ehIOS&&!emApp)setTimeout(()=>{const b=$('#inst');if(b)b.style.display='block'},0);
+async function instalar(){if(PI){PI.prompt();await PI.userChoice;PI=null;$('#inst').style.display='none'}else dlg('<b>Instalar o DiagOS</b><p class="soon">No iPhone/iPad: toque em <b>Compartilhar</b> (quadrado com seta) e depois em <b>Adicionar à Tela de Início</b>.</p>')}
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+
 if(!S.api)$('#urlbox').classList.remove('hide');
+carregarTema();
 if(S.token&&S.user)iniciar();
 </script></body></html>
