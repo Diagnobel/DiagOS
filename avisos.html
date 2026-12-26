@@ -32,8 +32,8 @@ let A=[],V=[];
  A=A.filter(a=>a.Ativo==='Sim');V=V.filter(v=>v.Ativo==='Sim');tab(H.get('t')==='v'?'v':'a')})();
 function tab(t){$('#ta').className=t==='a'?'on':'';$('#tv').className=t==='v'?'on':'';
  if(t==='a'){$('#m').innerHTML=A.map(a=>`<article class="card${a.ID_Aviso===H.get('a')?' sel':''}" id="av-${a.ID_Aviso}"><span class="pill${a.Tipo==='Aviso'?'':' off'}">${esc(a.Tipo)}</span><h3>${esc(a.Titulo)}</h3>
-  <div class="meta">${fdt(a.DataHora_Publicacao)} · Postado por ${esc(a.AutorNome)}</div><div class="txt">${lk(esc(a.Texto))}</div>${a.TemFoto?`<img class="ft" data-f="${a.ID_Aviso}" alt="">`:''}</article>`).join('')||'<p class="soon">Nenhum aviso no momento.</p>';
-  document.querySelectorAll('img[data-f]').forEach(i=>api('avisoFoto',{id:i.dataset.f}).then(j=>i.src='data:image/jpeg;base64,'+j.foto).catch(()=>i.remove()));
+  <div class="meta">${fdt(a.DataHora_Publicacao)} · Postado por ${esc(a.AutorNome)}</div><div class="txt">${lk(esc(a.Texto))}</div>${Array.from({length:a.NFotos||(a.TemFoto?1:0)},(_,k)=>`<img class="ft" data-f="${a.ID_Aviso}" data-i="${k}" alt="">`).join('')}</article>`).join('')||'<p class="soon">Nenhum aviso no momento.</p>';
+  document.querySelectorAll('img[data-f]').forEach(i=>api('avisoFoto',{id:i.dataset.f,idx:+i.dataset.i}).then(j=>i.src='data:image/jpeg;base64,'+j.foto).catch(()=>i.remove()));
   const s=document.getElementById('av-'+H.get('a'));if(s)s.scrollIntoView()}
  else $('#m').innerHTML=V.map(v=>`<article class="card"><h3>${esc(v.Titulo)}</h3><div class="meta">${fdt(v.DataHora_Publicacao)} · Postado por ${esc(v.AutorNome)}</div><div class="txt">${esc(v.Descricao)}</div>
   <div id="p-${v.ID_Video}"><button class="btn" style="margin-top:10px" onclick="play('${v.ID_Video}')">▶ Assistir</button></div></article>`).join('')||'<p class="soon">Nenhum vídeo cadastrado.</p>'}
