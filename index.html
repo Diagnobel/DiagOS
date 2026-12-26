@@ -37,12 +37,13 @@ tr.on>td{background:var(--ice)}tr.acts td{background:#F6FBF8;border-bottom:1px s
 .btn.hb{padding:12px 16px;font-size:12px}
 
 .umenu{position:relative}
-.who{border:0;border-radius:99px;padding:7px 16px;font:800 13px Nunito;cursor:pointer}
-.who.tec{background:#DCEBFB;color:#1B5FAA}.who.adm{background:#FADBD8;color:#B3261E}
+.usr{display:flex;flex-direction:column;align-items:stretch;gap:4px;text-align:center}.usr .pill{display:block}
+.who{border:0;border-radius:99px;padding:3px 10px;font:800 12px Nunito;cursor:pointer;width:100%}
+.who.tec{background:#DCEBFB;color:#1B5FAA}.who.adm{background:#FADBD8;color:#B3261E}.who.ger{background:#E6DCF5;color:#5B2C9F}
 #um{position:absolute;right:0;top:calc(100% + 6px);min-width:100%;z-index:8;border-radius:12px;overflow:hidden;max-height:0;transition:max-height .2s ease}
 #um.open{max-height:170px;box-shadow:0 6px 18px rgba(0,0,0,.18)}
 #um button{display:block;width:100%;border:0;padding:11px 18px;font:800 13px Nunito;text-align:left;cursor:pointer;white-space:nowrap}
-#um.tec button{background:#DCEBFB;color:#1B5FAA}#um.adm button{background:#FADBD8;color:#B3261E}#um button:hover{filter:brightness(.94)}
+#um.tec button{background:#DCEBFB;color:#1B5FAA}#um.adm button{background:#FADBD8;color:#B3261E}#um.ger button{background:#E6DCF5;color:#5B2C9F}#um button:hover{filter:brightness(.94)}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0}
 .kpi{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#F6FBF8}.kpi b{display:block;font-size:22px;color:var(--gd)}.kpi span{font-size:12px;color:var(--gray)}
 p.k{font-weight:800;color:var(--gray);font-size:13px;margin:16px 0 4px}
@@ -59,7 +60,7 @@ p.k{font-weight:800;color:var(--gray);font-size:13px;margin:16px 0 4px}
 </section>
 
 <div id="app" class="hide">
-<header><img src="logo.jpg" alt="DiagOS"><span class="sp"></span><span id="pill" class="pill">Online</span><div class="umenu"><button id="quem" class="who" onclick="mu(event)"></button><div id="um"><button onclick="trocarSenhaUI(false)">Mudar Senha</button><button id="inst" style="display:none" onclick="instalar()">Instalar aplicativo</button><button onclick="sair()">Sair</button></div></div></header>
+<header><img src="logo.jpg" alt="DiagOS"><span class="sp"></span><div class="usr"><div class="umenu"><button id="quem" class="who" onclick="mu(event)"></button><div id="um"><button onclick="trocarSenhaUI(false)">Mudar Senha</button><button id="inst" style="display:none" onclick="instalar()">Instalar aplicativo</button><button onclick="sair()">Sair</button></div></div><span id="pill" class="pill">Online</span></div></header>
 <nav id="nav"></nav><main id="main"></main></div>
 <div id="dlg" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);padding:12px;z-index:9"></div>
 <div id="fw" style="display:none;position:fixed;right:24px;top:90px;width:560px;height:70vh;min-width:320px;min-height:260px;resize:both;overflow:hidden;background:#fff;border:2px solid var(--g);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.25);z-index:8">
@@ -77,6 +78,8 @@ const SC={ // esquemas dos cadastros
  Pecas_Servicos:{t:'Peças e Serviços',k:'ID_Catalogo',cols:['ID_Catalogo','Descricao','Tipo','Valor_Padrao'],f:[['Descricao','text','Descrição'],['Tipo','opt:Peça,Serviço'],['Codigo','text','Código'],['Unidade','opt:un,h,kit,serviço'],['Valor_Padrao','number','Valor padrão (R$)'],['Ativo','opt:Sim,Não']]}
 };
 const ABAS=[['home','Home'],['os','Ordens de Serviço'],['cad','Cadastro'],['ext','Extrato Pessoal'],['adm','Administração'],['aud','Auditoria']];
+const PF=()=>S.user.Perfil,ehGestao=()=>['Administrador','Gestor','Gerente'].includes(PF()),ehAdm=()=>PF()==='Administrador',podeUsuarios=()=>['Administrador','Gestor'].includes(PF()),podeAgendar=podeUsuarios;
+const perfilDe=id=>(JSON.parse(LS.dg_tec||'[]').find(t=>t.ID_Usuario===id)||{}).Perfil;
 const cache=e=>JSON.parse(LS['dc_'+e]||'[]'), fila=()=>JSON.parse(LS.dq||'[]');
 const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2600)};
 
@@ -117,31 +120,36 @@ async function gravar(ent,rec){
 }
 function pill(){const p=$('#pill'),n=fila().length,on=navigator.onLine;p.className='pill'+(on?'':' off');p.textContent=(on?'Online':'Offline')+(n?` · ${n} pendente(s)`:'')}
 
-function iniciar(){$('#login').classList.add('hide');$('#app').classList.remove('hide');{const a=S.user.Perfil==='Gestor';$('#quem').textContent=S.user.Nome+' ▾';$('#quem').className='who '+(a?'adm':'tec');$('#um').className=a?'adm':'tec'}
-  $('#nav').innerHTML=ABAS.filter(([k])=>k!=='aud'||S.user.Perfil==='Gestor').map(([k,n])=>`<button data-k="${k}" onclick="S.aba='${k}';S.users=null;S.edit=null;S.eos=null;S.uedit=null;S.aedit=null;S.vedit=null;S.open=null;S.mst=null;S.msp=null;render()">${n}</button>`).join('');pill();render();if(S.user.Trocar_Senha==='Sim')trocarSenhaUI(true);else atualizar()}
+function iniciar(){$('#login').classList.add('hide');$('#app').classList.remove('hide');{const c=PF()==='Técnico'?'tec':PF()==='Gerente'?'ger':'adm';$('#quem').textContent=String(S.user.Nome||'').trim().split(/\s+/)[0]+' ▾';$('#quem').className='who '+c;$('#um').className=c}
+  $('#nav').innerHTML=ABAS.filter(([k])=>!['aud','adm'].includes(k)||ehGestao()).map(([k,n])=>`<button data-k="${k}" onclick="S.aba='${k}';S.users=null;S.edit=null;S.eos=null;S.uedit=null;S.aedit=null;S.vedit=null;S.open=null;S.mst=null;S.msp=null;render()">${n}</button>`).join('');pill();render();if(S.user.Trocar_Senha==='Sim')trocarSenhaUI(true);else atualizar()}
 function render(){
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.k===S.aba));
   const v={home,os,cad,ext,adm,nova,agenda,aud}[S.aba]();$('#main').innerHTML=v;marcar();if(S.aba==='nova')initNova();if(S.aba==='agenda')initAgenda();if(S.aba==='ext')PU=pad($('#pu'));
 }
 const soon=t=>`<h2>${t}</h2><div class="card soon">Esta área entra na próxima etapa.</div>`;
-function home(){return `<div class="row" style="align-items:center;margin:6px 0 14px"><h2 style="margin:0">Home</h2><button class="btn hb" onclick="S.pre=null;S.eos=null;S.aba='nova';render()">+Nova O.S.</button>${S.user.Perfil==='Gestor'?`<button class="btn sec hb" onclick="S.edit=null;S.aba='agenda';render()">Agendar Chamado</button>`:''}</div>
+function home(){return `<div class="row" style="align-items:center;margin:6px 0 14px"><h2 style="margin:0">Home</h2><button class="btn hb" onclick="S.pre=null;S.eos=null;S.aba='nova';render()">+Nova O.S.</button>${podeAgendar()?`<button class="btn sec hb" onclick="S.edit=null;S.aba='agenda';render()">Agendar Chamado</button>`:''}</div>
  ${chamadosHome()}
  ${avisosHome()}
  ${dashHome()}`}
 const fd=s=>s?new Date(s).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'';
 function anoSel(){const A=LSj('dg_anos');const L=A.length?A:[S.ano];return `<div style="display:flex;align-items:center;gap:8px;margin:0 0 8px"><b>Ano:</b><select style="width:auto" onchange="mudarAno(this.value)">${L.map(a=>`<option${a===S.ano?' selected':''}>${a}</option>`).join('')}</select></div>`}
 async function mudarAno(a){if(!navigator.onLine){toast('Trocar de ano exige internet');render();return}S.ano=+a;S.open=null;toast('Carregando '+a+'…');await atualizar()}
-function osTab(L){const G=S.user.Perfil==='Gestor',T=L.length;L=[...L].sort((a,b)=>new Date(b.DataHora_Abertura)-new Date(a.DataHora_Abertura)).slice(0,30);return anoSel()+`<div class="card tw"><table><tr><th>OS</th><th>Abertura</th><th>Fechamento</th><th>Equipamento</th><th>Serial</th><th>Cliente</th><th>Status</th></tr>`+
- (L.map(o=>{const op=S.open===o.ID_OS,st=o.Status,blq=['Assinada pelo cliente','Faturada'].includes(st),canc=st==='Cancelada',id=o.ID_OS;
- const acoes=(o.ID_PDF_Drive?`<button class="btn sec" onclick="verPdf('${id}')">PDF / Imprimir</button>${blq||canc?'':`<button class="btn" onclick="enviar('${id}')">Enviar ao cliente</button>`}`:'<span class="soon">PDF ainda não disponível.</span>')
-  +(G?(blq?`<span class="pill">🔒 ${st==='Faturada'?'OS faturada':'Assinada pelo cliente'}: bloqueada</span>`:canc?'<span class="pill off">OS cancelada</span>':`<button class="btn sec" onclick="editarOS('${id}')">Editar OS</button>${st==='Concluída'?`<button class="btn sec" onclick="reabrirOS('${id}')">Reabrir OS</button>`:''}<button class="btn sec" onclick="excluirOS('${id}')">Excluir OS</button>`):'');
- return `<tr class="cl${op?' on':''}" data-id="${id}" onclick="tg(this)"><td>${id}</td><td>${fd(o.DataHora_Abertura)}</td><td>${fd(o.DataHora_Fechamento)}</td><td>${esc(o['Equipamento (auto)'])}</td><td>${esc(o['Serial (auto)'])}</td><td>${esc(o['Cliente (auto)'])}</td><td>${esc(st)}</td></tr>
+function osTab(L){const G=ehGestao(),me=S.user.ID_Usuario,T=L.length;L=[...L].sort((a,b)=>new Date(b.DataHora_Abertura)-new Date(a.DataHora_Abertura)).slice(0,30);return anoSel()+`<div class="card tw"><table><tr><th>OS</th><th>Abertura</th><th>Fechamento</th><th>Equipamento</th><th>Serial</th><th>Cliente</th><th>Status</th></tr>`+
+ (L.map(o=>{const op=S.open===o.ID_OS,st=o.Status,id=o.ID_OS,int=o.Interno==='Sim',dono=o.ID_Tecnico===me,blq=['Assinada pelo cliente','Faturada','Aprovada (interna)'].includes(st),canc=st==='Cancelada',pend=int&&st==='Aguardando aprovação interna';
+ const podeEd=!blq&&!canc&&(G||dono),podeReab=podeEd&&(st==='Concluída'||pend),podeCanc=!blq&&!canc&&G;
+ const podeApr=pend&&!dono&&(PF()==='Administrador'||PF()==='Gestor'||(PF()==='Gerente'&&['Técnico','Gestor'].includes(perfilDe(o.ID_Tecnico))));
+ const acoes=(o.ID_PDF_Drive?`<button class="btn sec" onclick="verPdf('${id}')">PDF / Imprimir</button>${blq||canc||int?'':`<button class="btn" onclick="enviar('${id}')">Enviar ao cliente</button>`}`:'<span class="soon">PDF ainda não disponível.</span>')
+  +(podeApr?`<button class="btn" onclick="aprovarOS('${id}')">Aprovar OS</button><button class="btn sec" onclick="devolverOS('${id}')">Devolver</button>`:'')
+  +(blq?`<span class="pill">🔒 ${st==='Faturada'?'OS faturada':st==='Aprovada (interna)'?'Aprovada internamente':'Assinada pelo cliente'}: bloqueada</span>`:canc?'<span class="pill off">OS cancelada</span>':(podeEd?`<button class="btn sec" onclick="editarOS('${id}')">Editar OS</button>`:'')+(podeReab?`<button class="btn sec" onclick="reabrirOS('${id}')">Reabrir OS</button>`:'')+(podeCanc?`<button class="btn sec" onclick="excluirOS('${id}')">Excluir OS</button>`:''));
+ return `<tr class="cl${op?' on':''}" data-id="${id}" onclick="tg(this)"><td>${id}${int?' <span class="pill" style="background:#FADBD8;color:#B3261E">INTERNO</span>':''}</td><td>${fd(o.DataHora_Abertura)}</td><td>${fd(o.DataHora_Fechamento)}</td><td>${esc(o['Equipamento (auto)'])}</td><td>${esc(o['Serial (auto)'])}</td><td>${esc(o['Cliente (auto)'])}</td><td>${esc(st)}</td></tr>
  <tr class="acts${op?'':' hide'}"><td colspan="7"><div class="row" style="margin:0;align-items:center">${acoes}</div></td></tr>`}).join('')||'<tr><td colspan="7" class="soon">Nenhuma OS ainda.</td></tr>')+'</table>'+(L.length?'<p class="soon" style="margin:8px 0 0">Clique em uma OS para ver as ações.'+(T>30?` Mostrando as 30 últimas de ${T} OS${G?'; use o menu Auditoria para pesquisar as demais':''}.`:'')+'</p>':'')+'</div>'}
-
+async function aprovarOS(id){if(!confirm('Aprovar esta OS interna? A sua assinatura cadastrada será aplicada e a OS ficará bloqueada para alterações.'))return;try{const j=await api('osAprovar',{id});toast(j.aviso||'OS aprovada');S.open=null;atualizar()}catch(e){toast(e.message)}}
+function devolverOS(id){dlg(`<b>Devolver OS ${id.split('-').slice(1).join('-')}</b><p class="soon">A OS volta para "Em atendimento" e o técnico poderá corrigi-la. O motivo fica registrado no PDF.</p><label>Motivo (obrigatório)</label><textarea class="fld" id="mx" rows="3" placeholder=" "></textarea><div class="row"><button class="btn" onclick="devolverOS2('${id}')">Devolver</button></div>`)}
+async function devolverOS2(id){const m=$('#mx').value.trim();if(m.length<5)return toast('Informe o motivo');try{await api('osDevolver',{id,motivo:m});$('#dlg').style.display='none';toast('OS devolvida ao técnico');S.open=null;atualizar()}catch(e){toast(e.message)}}
 // ---------- Auditoria (somente Gestor): busca em todas as planilhas anuais numa única chamada ----------
 function audEst(){return S.au||(S.au={cli:'',eq:'',serial:'',de:'',ate:'',res:null,sel:{},trunc:false,busy:false})}
 function aud(){
-  if(S.user.Perfil!=='Gestor')return '<h2>Auditoria</h2><div class="card soon">Acesso restrito a gestores.</div>';
+  if(!ehGestao())return '<h2>Auditoria</h2><div class="card soon">Acesso restrito à gestão.</div>';
   const A=audEst(),eqs=rc(cache('Equipamentos'),'ID_Equipamento').filter(e=>!A.cli||e.ID_Cliente===A.cli);
   const R=A.res,n=R?R.filter(o=>A.sel[o.ID_OS]).length:0,tot=R?R.length:0;
   return `<h2>Auditoria</h2><div class="card"><div class="grid">
@@ -217,16 +225,16 @@ const nomeE=id=>{const e=cache('Equipamentos').find(x=>x.ID_Equipamento===id)||{
 const nomeT=id=>(JSON.parse(LS.dg_tec||'[]').find(t=>t.ID_Usuario===id)||{}).Nome||id||'';
 function tg(tr){const id=tr.dataset.id;S.open=S.open===id?null:id;render()}
 function chamadosHome(){
- const G=S.user.Perfil==='Gestor',L=cache('Chamados').filter(c=>['Agendado','Reagendado'].includes(c.Status)&&(G||c.ID_Tecnico===S.user.ID_Usuario)).sort((a,b)=>new Date(a.DataHora_Agendada)-new Date(b.DataHora_Agendada));
+ const G=ehGestao(),A=podeAgendar(),L=cache('Chamados').filter(c=>['Agendado','Reagendado'].includes(c.Status)&&(G||c.ID_Tecnico===S.user.ID_Usuario)).sort((a,b)=>new Date(a.DataHora_Agendada)-new Date(b.DataHora_Agendada));
  return `<div class="card tw"><b>Chamados Agendados:</b><table><tr><th>Data/hora</th><th>Cliente</th><th>Equipamento</th><th>Técnico</th><th>Motivo</th></tr>`+
  (L.map(c=>{const op=S.open===c.ID_Chamado;return `<tr class="cl${op?' on':''}" data-id="${c.ID_Chamado}" onclick="tg(this)"><td>${fdt(c.DataHora_Agendada)}${c.Status==='Reagendado'?' <span class="pill">reagendado</span>':''}${new Date(c.DataHora_Agendada)<new Date()?' <span class="pill off">atrasado</span>':''}</td><td>${esc(nomeC(c.ID_Cliente))}</td><td>${esc(nomeE(c.ID_Equipamento))}</td><td>${esc(nomeT(c.ID_Tecnico))}</td><td>${esc(c.Motivo)}</td></tr>
-  <tr class="acts${op?'':' hide'}"><td colspan="5"><div class="row" style="margin:0"><button class="btn" onclick="iniciarOS('${c.ID_Chamado}')">Iniciar OS</button>${G?`<button class="btn sec" onclick="editarCh('${c.ID_Chamado}')">Reagendar / Trocar técnico</button><button class="btn sec" onclick="cancelarCh('${c.ID_Chamado}')">Cancelar</button>`:''}</div></td></tr>`}).join('')||'<tr><td colspan="5" class="soon">Nenhum chamado agendado.</td></tr>')+'</table>'+(L.length?'<p class="soon" style="margin:8px 0 0">Clique em um chamado para ver as ações.</p>':'')+'</div>'}
+  <tr class="acts${op?'':' hide'}"><td colspan="5"><div class="row" style="margin:0"><button class="btn" onclick="iniciarOS('${c.ID_Chamado}')">Iniciar OS</button>${A?`<button class="btn sec" onclick="editarCh('${c.ID_Chamado}')">Reagendar / Trocar técnico</button><button class="btn sec" onclick="cancelarCh('${c.ID_Chamado}')">Cancelar</button>`:''}</div></td></tr>`}).join('')||'<tr><td colspan="5" class="soon">Nenhum chamado agendado.</td></tr>')+'</table>'+(L.length?'<p class="soon" style="margin:8px 0 0">Clique em um chamado para ver as ações.</p>':'')+'</div>'}
 const chById=id=>cache('Chamados').find(c=>c.ID_Chamado===id);
 function iniciarOS(id){S.pre=chById(id);S.eos=null;S.aba='nova';render()}
 function editarCh(id){S.edit=chById(id);S.aba='agenda';render()}
 function cancelarCh(id){if(confirm('Cancelar este chamado?'))gravar('Chamados',{...chById(id),Status:'Cancelado'})}
 function agenda(){
- const r=S.edit||{},emp=JSON.parse(LS.dg_emp||'[]').map(e=>[e.ID_Empresa,e.Nome+' – '+e.CNPJ]),tec=rc(JSON.parse(LS.dg_tec||'[]'),'ID_Usuario').map(t=>[t.ID_Usuario,t.Nome]);
+ const r=S.edit||{},emp=JSON.parse(LS.dg_emp||'[]').map(e=>[e.ID_Empresa,e.Nome+' – '+e.CNPJ]),tec=rc(JSON.parse(LS.dg_tec||'[]'),'ID_Usuario').filter(t=>t.Perfil!=='Administrador').map(t=>[t.ID_Usuario,t.Nome]);
  const dv=r.DataHora_Agendada?new Date(new Date(r.DataHora_Agendada)-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,16):'';
  return `<h2>${r.ID_Chamado?'Reagendar':'Agendar'} Chamado</h2><div class="card" id="agf"><div class="grid">${sel('ID_Empresa','Empresa',emp)}
  <div><label>Cliente</label><select class="fld" data-n="ID_Cliente" onchange="selCliAg(this.value)"><option></option>${rc(cache('Clientes'),'ID_Cliente').map(c=>opt(c.ID_Cliente,esc(c.Nome))).join('')}</select></div>
@@ -252,6 +260,7 @@ function nova(){
  const emp=JSON.parse(LS.dg_emp||'[]').map(e=>[e.ID_Empresa,e.Nome+' – '+e.CNPJ]);
  const E=S.eos,num=E?E.os.ID_OS.split('-').slice(1).join('-'):'';
  return `<h2>${E?'Editar Ordem de Serviço N° '+num:'Nova Ordem de Serviço'}</h2><div id="osf"><div class="card"><div class="grid">${E?`<div><label>Empresa emissora</label><input class="fld f" disabled value="${esc(E.os.Empresa_Nome)} – ${esc(E.os.Empresa_CNPJ)}"></div>`:sel('ID_Empresa','Empresa emissora',emp)}${sel('Tipo','Tipo',par(['Corretiva','Preventiva','Instalação','Calibração','Validação','Treinamento']))}
+ ${E?(E.os.Interno==='Sim'?'<div><label>Natureza</label><div style="padding:10px 0"><span class="pill" style="background:#FADBD8;color:#B3261E">INTERNO</span></div></div>':''):`<div><label>Natureza</label><label class="seltg" style="padding:10px 0"><input type="checkbox" data-n="Interno" onchange="intTg(this.checked)"> INTERNO <span class="soon" style="font-weight:600">(manutenção na empresa)</span></label></div>`}
  <div><label>Cliente</label><select class="fld" data-n="ID_Cliente" onchange="selCli(this.value)"><option></option>${rc(cache('Clientes'),'ID_Cliente').map(c=>opt(c.ID_Cliente,c.Nome)).join('')}</select></div>
  <div><label>Equipamento</label><select class="fld" data-n="ID_Equipamento" id="seq" onchange="selEq(this.value)"><option></option></select></div>
  ${campo('Setor','text','Setor')}${campo('Contato','text','Contato')}${campo('Email_Cliente','email','E-mail do cliente')}</div>
@@ -260,13 +269,14 @@ function nova(){
  <div class="card"><b>Peças e serviços</b><div id="its"></div><button class="btn sec" onclick="addIt()">+ Item</button>
  <div class="grid" style="margin-top:12px">${campo('Mao_de_Obra','number','Mão de obra (R$)')}${sel('Condicoes','Condições',par(['A combinar','À vista','Faturado 30 dias','Garantia','Contrato de manutenção']))}${sel('Status','Status ao salvar',par(['Concluída','Em atendimento','Aguardando peça','Aberta']))}</div><p><b id="tot">Total: R$ 0,00</b></p></div>
 ${E?editInfo(E):` <div class="card"><b>Fotos do atendimento (máx. 6)</b><p class="soon">Entram só no PDF da OS; não ficam salvas à parte.</p><input type="file" id="fi" accept="image/*" multiple onchange="addFotos(this)"><div id="fts" class="row"></div></div>
- <div class="card"><b>Assinaturas</b><p class="soon">Técnico: ${S.user.Assinatura?S.user.Nome+' (assinatura do cadastro aplicada automaticamente)':'⚠ cadastre sua assinatura em Extrato Pessoal'}</p>
- <label>Cliente: nome de quem assina</label><input class="fld" data-n="Assinante" placeholder=" "><br><br>${CV.replace('ID','pc')}<div class="row"><button class="btn sec" onclick="PC.clear()">Limpar assinatura</button></div></div>`}
+ <div class="card" id="assc"><b>Assinaturas</b><p class="soon" id="intmsg" style="display:none;color:#B3261E">OS interna: não há assinatura do cliente. Ao concluir, ela segue para a aprovação de um Gestor, Gerente ou Administrador.</p><p class="soon">Técnico: ${S.user.Assinatura?S.user.Nome+' (assinatura do cadastro aplicada automaticamente)':'⚠ cadastre sua assinatura em Extrato Pessoal'}</p>
+ <div id="cliass"><label>Cliente: nome de quem assina</label><input class="fld" data-n="Assinante" placeholder=" "><br><br>${CV.replace('ID','pc')}<div class="row"><button class="btn sec" onclick="PC.clear()">Limpar assinatura</button></div></div></div>`}
  <div class="row"><button class="btn big" onclick="salvarOS()">${E?'Salvar alterações':'Salvar OS'}</button><button class="btn big sec" onclick="S.pre=null;S.eos=null;S.aba='${E?'os':'home'}';render()">Cancelar</button></div></div>`}
 function editInfo(E){return `<div class="card"><b>Fotos e assinaturas</b><p class="soon">${E.fotos===null?'⚠ Esta OS é anterior ao recurso de edição: as fotos do PDF atual não podem ser reaproveitadas e não constarão no PDF refeito.':'As fotos e a assinatura do técnico são mantidas.'} Cada alteração é registrada (quem, quando e o que mudou), o PDF é refeito com a anotação de revisão e links enviados antes ao cliente deixam de valer: envie um novo link depois de salvar.</p></div>`}
+function intTg(on){const c=$('#cliass'),m=$('#intmsg');if(c)c.style.display=on?'none':'';if(m)m.style.display=on?'block':'none'}
 function prefillEdit(){const j=S.eos,o=j.os,f=n=>document.querySelector(`#osf [data-n=${n}]`);
  f('Tipo').value=o.Tipo||'';f('ID_Cliente').value=o.ID_Cliente||'';selCli(o.ID_Cliente);f('ID_Equipamento').value=o.ID_Equipamento||'';
- ['Setor','Contato','Email_Cliente','Motivo_Chamado','Descricao_Atendimento','Observacoes','Mao_de_Obra','Condicoes','Status'].forEach(n=>f(n).value=o[n]==null?'':o[n]);
+ ['Setor','Contato','Email_Cliente','Motivo_Chamado','Descricao_Atendimento','Observacoes','Mao_de_Obra','Condicoes','Status'].forEach(n=>f(n).value=o[n]==null?'':(n==='Status'&&o[n]==='Aguardando aprovação interna'?'Concluída':o[n]));
  j.atend.forEach(a=>{addAt();const r=[...document.querySelectorAll('.at')].pop().querySelectorAll('input');r[0].value=a.Data;r[1].value=a.Inicio;r[2].value=a.Termino});if(!j.atend.length)addAt();
  j.itens.forEach(i=>{addIt();const x=[...document.querySelectorAll('.it')].pop().querySelectorAll('[data-i]');x[0].value=i.ID_Catalogo||'';x[1].value=i.Descricao;x[2].value=i.Qtd;x[3].value=i.Valor_Unit;x[4].value=i.Tipo||'Peça'});tot()}
 async function salvarEdicao(f,o){
@@ -294,11 +304,11 @@ function addIt(){$('#its').insertAdjacentHTML('beforeend',`<div class="grid it" 
 function catIt(s){const p=cache('Pecas_Servicos').find(x=>x.ID_Catalogo===s.value);if(!p)return;const i=[...s.closest('.it').querySelectorAll('[data-i]')];i[1].value=p.Descricao;i[3].value=p.Valor_Padrao;i[4].value=p.Tipo||'Peça';marcar();tot()}
 function tot(){let t=+document.querySelector('[data-n=Mao_de_Obra]').value||0;document.querySelectorAll('.it').forEach(r=>{const i=[...r.querySelectorAll('[data-i]')];t+=(+i[2].value||0)*(+i[3].value||0)});$('#tot').textContent='Total: R$ '+t.toFixed(2).replace('.',',')}
 function salvarOS(){
- const f=$('#osf'),o={};f.querySelectorAll('[data-n]').forEach(i=>o[i.dataset.n]=i.value);
+ const f=$('#osf'),o={};f.querySelectorAll('[data-n]').forEach(i=>o[i.dataset.n]=i.type==='checkbox'?i.checked:i.value);
  if(S.eos)return salvarEdicao(f,o);
  for(const k of ['ID_Empresa','Tipo','ID_Cliente','ID_Equipamento','Motivo_Chamado'])if(!o[k])return toast('Preencha: '+k.replace(/_/g,' '));
  if(!S.user.Assinatura)return toast('Cadastre sua assinatura em Extrato Pessoal');
- o.assCliente=PC.png();if(o.assCliente&&!o.Assinante)return toast('Informe o nome de quem assina');
+ o.assCliente=o.Interno?'':PC.png();if(o.assCliente&&!o.Assinante)return toast('Informe o nome de quem assina');
  o.ID_Chamado=S.pre?S.pre.ID_Chamado:'';o.fotos=FT.slice();o.logoUrl=new URL('logo.jpg',location.href).href;o.abertura=S.ab;o.dispositivo=navigator.userAgent.slice(0,120);o.tmp='LOCAL-'+Date.now();
  o.atend=[...f.querySelectorAll('.at')].map(r=>{const i=r.querySelectorAll('input');return{Data:i[0].value,Inicio:i[1].value,Termino:i[2].value}}).filter(a=>a.Data&&a.Inicio);
  o.itens=[...f.querySelectorAll('.it')].map(r=>{const[c,d,q,v,t]=[...r.querySelectorAll('[data-i]')].map(x=>x.value);return{ID_Catalogo:c,Descricao:d,Qtd:+q||0,Valor_Unit:+v||0,Tipo:t}}).filter(i=>i.Descricao);
@@ -306,16 +316,18 @@ function salvarOS(){
  navigator.onLine?sincronizar().then(atualizar).catch(e=>toast(e.message)):toast('Sem internet: OS salva no aparelho');
 }
 function adm(){
- if(S.user.Perfil!=='Gestor')return '<h2>Área Administrativa</h2><div class="card">Acesso restrito a gestores.</div>';
- if(!S.mst){carregarMaster();return '<h2>Área Administrativa</h2><p class="soon">Carregando…</p>'}if(!S.mst.configurado)return masterSetupUI();if(!S.mt)return masterLockUI();if(!S.users){carregarUsers();return '<h2>Área Administrativa</h2><p class="soon">Carregando…</p>'}
+ if(!ehGestao())return '<h2>Área Administrativa</h2><div class="card">Acesso restrito.</div>';
+ if(ehAdm()){if(!S.mst){carregarMaster();return '<h2>Área Administrativa</h2><p class="soon">Carregando…</p>'}if(!S.mst.configurado)return masterSetupUI();if(!S.mt)return masterLockUI()}
+ if(!S.users){carregarUsers();return '<h2>Área Administrativa</h2><p class="soon">Carregando…</p>'}
+ const gerivel=u=>ehAdm()||(PF()==='Gestor'&&['Técnico','Gestor'].includes(u.Perfil));
  const rows=S.users.map(u=>{const op=S.open===u.ID_Usuario;return `<tr class="cl${op?' on':''}" data-id="${u.ID_Usuario}" onclick="tg(this)"><td>${esc(u.Nome)}</td><td>${esc(u.Login)}</td><td>${esc(u.Perfil)}</td><td>${esc(u.CREA_CONFEA)}</td><td>${esc(u.Email)}</td><td>${u.Assinatura?'✔':'—'}</td><td>${u.Ativo==='Sim'?'Sim':'<b>Não</b>'}</td><td>${fdt(u.Ultimo_Acesso)}</td></tr>
-  <tr class="acts${op?'':' hide'}"><td colspan="8"><div class="row" style="margin:0"><button class="btn sec" onclick="uEdit('${u.ID_Usuario}')">Editar</button><button class="btn sec" onclick="uReset('${u.ID_Usuario}')">Redefinir senha</button><button class="btn sec" onclick="uDel('${u.ID_Usuario}')">Excluir</button></div></td></tr>`}).join('');
- return `<h2>Área Administrativa</h2>${masterBanner()}<div class="card tw"><b>Usuários e técnicos (${S.users.length}/50)</b><table><tr><th>Nome</th><th>Login</th><th>Perfil</th><th>CREA/CONFEA</th><th>E-mail</th><th>Assinatura</th><th>Ativo</th><th>Último acesso</th></tr>${rows}</table><p class="soon" style="margin:8px 0 0">Clique em um usuário para ver as ações.</p>
- <div class="row"><button class="btn" onclick="S.uedit={};render()">+ Novo usuário</button></div></div>${S.uedit?formUser():''}
- ${admAvisos()}${admVideos()}${masterCard()}${admInterface()}${admLogo()}${admRelatorio()}`}
-async function carregarUsers(){try{S.users=(await api('usuariosListar')).linhas;S.avs=(await api('avisosListar')).linhas;S.vds=(await api('videosListar')).linhas}catch(e){toast(e.message);S.users=S.users||[];S.avs=S.avs||[];S.vds=S.vds||[]}render()}
+  <tr class="acts${op?'':' hide'}"><td colspan="8"><div class="row" style="margin:0">${gerivel(u)?`<button class="btn sec" onclick="uEdit('${u.ID_Usuario}')">Editar</button><button class="btn sec" onclick="uReset('${u.ID_Usuario}')">Redefinir senha</button><button class="btn sec" onclick="uDel('${u.ID_Usuario}')">Excluir</button>`:'<span class="soon">Conta de '+esc(u.Perfil)+': só o Administrador altera.</span>'}</div></td></tr>`}).join('');
+ return `<h2>Área Administrativa</h2>${ehAdm()?masterBanner():''}${podeUsuarios()?`<div class="card tw"><b>Usuários e técnicos (${S.users.length}/50)</b><table><tr><th>Nome</th><th>Login</th><th>Perfil</th><th>CREA/CONFEA</th><th>E-mail</th><th>Assinatura</th><th>Ativo</th><th>Último acesso</th></tr>${rows}</table><p class="soon" style="margin:8px 0 0">Clique em um usuário para ver as ações.</p>
+ <div class="row"><button class="btn" onclick="S.uedit={};render()">+ Novo usuário</button></div></div>${S.uedit?formUser():''}`:''}
+ ${admAvisos()}${admVideos()}${ehAdm()?masterCard():''}${admInterface()}${admLogo()}${admRelatorio()}`}
+async function carregarUsers(){try{S.users=podeUsuarios()?(await api('usuariosListar')).linhas:[];S.avs=(await api('avisosListar')).linhas;S.vds=(await api('videosListar')).linhas}catch(e){toast(e.message);S.users=S.users||[];S.avs=S.avs||[];S.vds=S.vds||[]}render()}
 function formUser(){const r=S.uedit;return `<div class="card" id="usf"><b>${r.ID_Usuario?'Editar usuário':'Novo usuário'}</b><br><br><div class="grid">${campo('Nome','text','Nome',r.Nome||'')}${r.ID_Usuario?'':campo('Login','text','Login (sem espaços)','')}${campo('CREA_CONFEA','text','CREA/CONFEA (opcional)',r.CREA_CONFEA||'')}${campo('Email','email','E-mail',r.Email||'')}
- <div><label>Perfil</label><select class="fld f" data-n="Perfil">${['Técnico','Gestor'].map(p=>`<option ${p===(r.Perfil||'Técnico')?'selected':''}>${p}</option>`).join('')}</select></div>
+ <div><label>Perfil</label><select class="fld f" data-n="Perfil">${(ehAdm()?['Técnico','Gestor','Gerente','Administrador']:['Técnico','Gestor']).map(p=>`<option ${p===(r.Perfil||'Técnico')?'selected':''}>${p}</option>`).join('')}</select></div>
  ${r.ID_Usuario?`<div><label>Ativo</label><select class="fld f" data-n="Ativo">${['Sim','Não'].map(p=>`<option ${p===r.Ativo?'selected':''}>${p}</option>`).join('')}</select></div>`:''}</div>
  <div class="row"><button class="btn" onclick="uSalvar()">${r.ID_Usuario?'Salvar':'Criar usuário'}</button><button class="btn sec" onclick="S.uedit=null;render()">Cancelar</button></div></div>`}
 const uById=id=>(S.users||[]).find(u=>u.ID_Usuario===id);
@@ -402,9 +414,9 @@ function colunas(arr){const m=Math.max(1,...arr.map(a=>a[1]));return '<div style
 function meses6(L,campo){const r=[];for(let i=5;i>=0;i--){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-i);const k=d.getFullYear()*12+d.getMonth();r.push([d.toLocaleDateString('pt-BR',{month:'short'}).replace('.',''),L.filter(o=>{const x=new Date(o[campo]);return x.getFullYear()*12+x.getMonth()===k}).length])}return r}
 function grupo(L,f){const m={};L.forEach(o=>{const k=f(o)||'—';m[k]=(m[k]||0)+1});return Object.entries(m).sort((a,b)=>b[1]-a[1])}
 function perSel(){const p=S.per===undefined?30:S.per;return `<select class="fld f" style="width:auto" onchange="S.per=+this.value;render()">${[[30,'Últimos 30 dias'],[90,'Últimos 90 dias'],[365,'Últimos 12 meses'],[0,'Todo o período']].map(([v,t])=>`<option value="${v}"${p===v?' selected':''}>${t}</option>`).join('')}</select>`}
-function dashCalc(OSL,ATL){const per=S.per===undefined?30:S.per,ini=per?Date.now()-per*864e5:0,fech=o=>['Concluída','Assinada pelo cliente','Faturada'].includes(o.Status);
+function dashCalc(OSL,ATL){const per=S.per===undefined?30:S.per,ini=per?Date.now()-per*864e5:0,fech=o=>['Concluída','Assinada pelo cliente','Faturada','Aguardando aprovação interna','Aprovada (interna)'].includes(o.Status);
  return{P:OSL.filter(o=>new Date(o.DataHora_Abertura)>=ini),fech,hs:ATL.filter(a=>new Date(a.Data)>=ini).reduce((s,a)=>s+(+a.Horas||0),0),em:OSL.filter(o=>['Aberta','Em atendimento','Aguardando peça'].includes(o.Status)).length}}
-function dashHome(){const G=S.user.Perfil==='Gestor',O=LSj('dc_OS'),c=dashCalc(O,LSj('dc_Atendimentos')),conc=c.P.filter(c.fech),
+function dashHome(){const G=ehGestao(),O=LSj('dc_OS'),c=dashCalc(O,LSj('dc_Atendimentos')),conc=c.P.filter(c.fech),
  ch=cache('Chamados').filter(x=>['Agendado','Reagendado'].includes(x.Status)&&(G||x.ID_Tecnico===S.user.ID_Usuario));
  return `<div class="card"><div class="row" style="margin:0;align-items:center"><b style="flex:1">Dashboard</b>${perSel()}</div>
  <div class="kpis">${kpi('OS abertas no período',c.P.length)}${kpi('OS concluídas',conc.length)}${kpi('OS em aberto agora',c.em)}${kpi('Chamados agendados',ch.length)}${kpi('Horas de atendimento',c.hs.toFixed(1).replace('.',','))}${G?kpi('Valor das OS concluídas',brl(conc.reduce((s,o)=>s+(+o.Valor_Total||0),0))):''}${kpi('Clientes',cache('Clientes').length)}${kpi('Equipamentos',cache('Equipamentos').length)}</div>
