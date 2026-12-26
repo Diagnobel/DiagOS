@@ -30,6 +30,14 @@ td{padding:8px;border-bottom:1px solid var(--line)}tr.cl{cursor:pointer}tr.cl:ho
 #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--gd);color:#fff;padding:10px 18px;border-radius:99px;display:none;font-weight:800}
 tr.on>td{background:var(--ice)}tr.acts td{background:#F6FBF8;border-bottom:1px solid var(--line)}
 .btn.hb{padding:12px 16px;font-size:12px}
+
+.umenu{position:relative}
+.who{border:0;border-radius:99px;padding:7px 16px;font:800 13px Nunito;cursor:pointer}
+.who.tec{background:#DCEBFB;color:#1B5FAA}.who.adm{background:#FADBD8;color:#B3261E}
+#um{position:absolute;right:0;top:calc(100% + 6px);min-width:100%;z-index:8;border-radius:12px;overflow:hidden;max-height:0;transition:max-height .2s ease}
+#um.open{max-height:130px;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+#um button{display:block;width:100%;border:0;padding:11px 18px;font:800 13px Nunito;text-align:left;cursor:pointer;white-space:nowrap}
+#um.tec button{background:#DCEBFB;color:#1B5FAA}#um.adm button{background:#FADBD8;color:#B3261E}#um button:hover{filter:brightness(.94)}
 </style></head><body>
 
 <section id="login" class="card">
@@ -41,7 +49,7 @@ tr.on>td{background:var(--ice)}tr.acts td{background:#F6FBF8;border-bottom:1px s
 </section>
 
 <div id="app" class="hide">
-<header><img src="logo.jpg" alt="DiagOS"><span class="sp"></span><span id="pill" class="pill">Online</span><span id="quem"></span><button class="btn sec" onclick="trocarSenhaUI(false)">Minha senha</button><button class="btn sec" onclick="sair()">Sair</button></header>
+<header><img src="logo.jpg" alt="DiagOS"><span class="sp"></span><span id="pill" class="pill">Online</span><div class="umenu"><button id="quem" class="who" onclick="mu(event)"></button><div id="um"><button onclick="trocarSenhaUI(false)">Mudar Senha</button><button onclick="sair()">Sair</button></div></div></header>
 <nav id="nav"></nav><main id="main"></main></div>
 <div id="dlg" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);padding:12px;z-index:9"></div>
 <div id="toast"></div>
@@ -96,7 +104,7 @@ async function gravar(ent,rec){
 }
 function pill(){const p=$('#pill'),n=fila().length,on=navigator.onLine;p.className='pill'+(on?'':' off');p.textContent=(on?'Online':'Offline')+(n?` · ${n} pendente(s)`:'')}
 
-function iniciar(){$('#login').classList.add('hide');$('#app').classList.remove('hide');$('#quem').textContent=S.user.Nome;
+function iniciar(){$('#login').classList.add('hide');$('#app').classList.remove('hide');{const a=S.user.Perfil==='Gestor';$('#quem').textContent=S.user.Nome+' ▾';$('#quem').className='who '+(a?'adm':'tec');$('#um').className=a?'adm':'tec'}
   $('#nav').innerHTML=ABAS.map(([k,n])=>`<button data-k="${k}" onclick="S.aba='${k}';S.users=null;S.edit=null;S.uedit=null;S.open=null;render()">${n}</button>`).join('');pill();render();if(S.user.Trocar_Senha==='Sim')trocarSenhaUI(true);else atualizar()}
 function render(){
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.k===S.aba));
@@ -134,8 +142,8 @@ function pad(c){const x=c.getContext('2d');let d=0,e=1;x.lineWidth=3;x.lineCap='
  c.onpointermove=v=>{if(d){x.lineTo(...p(v));x.stroke()}};c.onpointerup=()=>d=0;
  return{clear(){x.clearRect(0,0,c.width,c.height);e=1},png:()=>e?'':c.toDataURL('image/png')}}
 const CV='<canvas id="ID" width="600" height="220" style="width:100%;max-width:600px;border:2px dashed var(--g);border-radius:10px;background:#fff"></canvas>';
-function ext(){return `<h2>Extrato Pessoal</h2><div class="card"><b>Minha assinatura</b><p class="soon">${S.user.Assinatura?'Cadastrada. Desenhe de novo para substituir.':'Ainda não cadastrada: desenhe abaixo e salve.'}</p>${CV.replace('ID','pu')}
- <div class="row"><button class="btn sec" onclick="PU.clear()">Limpar</button><button class="btn" onclick="salvarAssU()">Salvar assinatura</button></div></div><h3 style="color:var(--gd)">Minhas OS</h3>`+osTab(cache('OS').filter(o=>o.ID_Tecnico===S.user.ID_Usuario))}
+function ext(){return `<h2>Extrato Pessoal</h2><h3 style="color:var(--gd);margin:0 0 8px">Minhas OS</h3>`+osTab(cache('OS').filter(o=>o.ID_Tecnico===S.user.ID_Usuario))+`<div class="card"><b>Minha assinatura</b><p class="soon">${S.user.Assinatura?'Cadastrada. Desenhe de novo para substituir.':'Ainda não cadastrada: desenhe abaixo e salve.'}</p>${CV.replace('ID','pu')}
+ <div class="row"><button class="btn sec" onclick="PU.clear()">Limpar</button><button class="btn" onclick="salvarAssU()">Salvar assinatura</button></div></div>`}
 async function salvarAssU(){const p=PU.png();if(!p)return toast('Desenhe a assinatura');try{await api('assinaturaUsuario',{png:p});S.user.Assinatura=true;LS.dg_user=JSON.stringify(S.user);toast('Assinatura salva');render()}catch(e){toast(navigator.onLine?e.message:'Requer internet')}}
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fdt=s=>s?new Date(s).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'';
@@ -261,6 +269,8 @@ function marcar(){document.querySelectorAll('.fld').forEach(i=>i.classList.toggl
 document.addEventListener('input',e=>e.target.classList.contains('fld')&&e.target.classList.toggle('f',e.target.value!==''));
 document.addEventListener('change',e=>e.target.classList.contains('fld')&&e.target.classList.toggle('f',e.target.value!==''));
 addEventListener('online',()=>{pill();atualizar()});addEventListener('offline',pill);
+function mu(e){if(e)e.stopPropagation();$('#um').classList.toggle('open')}
+document.addEventListener('click',()=>$('#um').classList.remove('open'));
 function refrescar(){if(S.token&&navigator.onLine&&['home','os','ext'].includes(S.aba))atualizar()} // não interrompe formulários em preenchimento
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refrescar()});setInterval(refrescar,120000);
 if(!S.api)$('#urlbox').classList.remove('hide');
