@@ -10,8 +10,8 @@
 <meta name="apple-mobile-web-app-title" content="DiagOS">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-:root{--g:#2DB56E;--gd:#0E9444;--gray:#6D6E71;--txt:#414042;--ice:#E4F3EC;--empty:#ECEDEE;--line:#D9DBDC}
-*{box-sizing:border-box}body{margin:0;background:#fff;color:var(--txt);font:15px Nunito,Arial,sans-serif}
+:root{--bg:#fff;--g:#2DB56E;--gd:#0E9444;--gray:#6D6E71;--txt:#414042;--ice:#E4F3EC;--empty:#ECEDEE;--line:#D9DBDC}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:15px Nunito,Arial,sans-serif}
 header{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:3px solid var(--g);flex-wrap:wrap}
 header img{height:56px}.sp{flex:1}.pill{font-size:12px;padding:3px 10px;border-radius:99px;background:var(--ice);color:var(--gd);font-weight:800}
 .pill.off{background:#FDECC8;color:#8a5a00}
@@ -25,19 +25,19 @@ label{display:block;font-size:12px;font-weight:800;color:var(--gray);margin-bott
 .fld{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--empty);font:inherit;color:var(--txt)}
 .fld.f{background:var(--ice);border-color:#B9DFCB}.fld:focus{outline:2px solid var(--g)}
 .btn{border:0;border-radius:8px;padding:10px 18px;font:800 14px Nunito;cursor:pointer;background:var(--g);color:#fff}
-.btn:hover{background:var(--gd)}.btn.sec{background:#fff;color:var(--gd);border:2px solid var(--g)}.btn.big{padding:16px 22px;font-size:16px}
+.btn:hover{background:var(--gd)}.btn.sec{background:var(--bg);color:var(--gd);border:2px solid var(--g)}.btn.big{padding:16px 22px;font-size:16px}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
 table{width:100%;border-collapse:collapse;font-size:14px}th{background:var(--gd);color:#fff;text-align:left;padding:8px}
 td{padding:8px;border-bottom:1px solid var(--line)}tr.cl{cursor:pointer}tr.cl:hover td{background:var(--ice)}.tw{overflow-x:auto}
-.sub{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}.sub button{border:2px solid var(--g);background:#fff;color:var(--gd);border-radius:99px;padding:6px 16px;font:800 13px Nunito;cursor:pointer}
+.sub{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}.sub button{border:2px solid var(--g);background:var(--bg);color:var(--gd);border-radius:99px;padding:6px 16px;font:800 13px Nunito;cursor:pointer}
 .sub button.on{background:var(--g);color:#fff}.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.cal .h{font:800 12px Nunito;color:var(--gray);text-align:center;padding:4px}
-.dia{min-height:100px;border:1px solid var(--line);border-radius:8px;padding:4px;background:#fff;display:flex;flex-direction:column;gap:3px;min-width:0}
+.dia{min-height:100px;border:1px solid var(--line);border-radius:8px;padding:4px;background:var(--bg);display:flex;flex-direction:column;gap:3px;min-width:0}
 .dia.out{opacity:.45}.dia.we{background:#F2F4F3}.dia.fer{background:#FFF1E0}.dia.hoje{outline:2px solid var(--g)}.dia .n{font:800 12px Nunito;color:var(--gray)}.dia .fl{font-size:10px;color:#B26A00;font-weight:700}
 .pc{border-radius:8px;padding:5px 7px;font-size:11px;line-height:1.25;cursor:grab;border-left:5px solid;overflow-wrap:anywhere}.pc b{display:block}.pc span{display:block;color:#555}
 .pc.r{background:#FADBD8;border-color:#B3261E}.pc.y{background:#FFF4CC;border-color:#D9A400}.pc.g{background:#DDF3E5;border-color:#0E9444}.pc.mud{outline:2px dashed #E07B00}.pc.open{box-shadow:0 3px 10px rgba(0,0,0,.25)}
 .pcx{margin-top:6px;border-top:1px solid rgba(0,0,0,.15);padding-top:6px;display:flex;flex-direction:column;gap:5px;cursor:default}.pcx select{padding:5px;font-size:12px}.pcx a{color:#B3261E;font-size:11px;cursor:pointer;text-decoration:underline}
 .calup{background:#B3261E!important;color:#fff!important;animation:pls 1s infinite}@keyframes pls{50%{opacity:.55}}
-.seg{display:inline-flex;border:2px solid var(--g);border-radius:10px;overflow:hidden}.seg button{border:0;background:#fff;padding:7px 16px;font:800 13px Nunito;cursor:pointer;color:var(--gd)}.seg button.on{background:var(--g);color:#fff}
+.seg{display:inline-flex;border:2px solid var(--g);border-radius:10px;overflow:hidden}.seg button{border:0;background:var(--bg);padding:7px 16px;font:800 13px Nunito;cursor:pointer;color:var(--gd)}.seg button.on{background:var(--g);color:#fff}
 .kb .dia{min-height:320px}.kb .pc{font-size:12px}
 .hide{display:none}.soon{color:var(--gray);font-style:italic}
 #login{max-width:360px;margin:50px auto}#login img{display:block;width:60%;max-width:220px;margin:0 auto 18px}#msg{color:#b3261e;min-height:20px;font-weight:600}
@@ -50,14 +50,27 @@ tr.on>td{background:var(--ice)}tr.acts td{background:#F6FBF8;border-bottom:1px s
 .who{border:0;border-radius:99px;padding:3px 10px;font:800 12px Nunito;cursor:pointer;width:100%}
 .who.tec{background:#DCEBFB;color:#1B5FAA}.who.adm{background:#FADBD8;color:#B3261E}.who.ger{background:#E6DCF5;color:#5B2C9F}.who.root{background:#111;color:#D4AF37}
 #um{position:absolute;right:0;top:calc(100% + 6px);min-width:100%;z-index:8;border-radius:12px;overflow:hidden;max-height:0;transition:max-height .2s ease}
-#um.open{max-height:170px;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+#um.open{max-height:220px;box-shadow:0 6px 18px rgba(0,0,0,.18)}
 #um button{display:block;width:100%;border:0;padding:11px 18px;font:800 13px Nunito;text-align:left;cursor:pointer;white-space:nowrap}
 #um.tec button{background:#DCEBFB;color:#1B5FAA}#um.adm button{background:#FADBD8;color:#B3261E}#um.ger button{background:#E6DCF5;color:#5B2C9F}#um.root button{background:#111;color:#D4AF37}#um.root button:hover{filter:brightness(1.6)}#um button:hover{filter:brightness(.94)}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0}
 .kpi{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#F6FBF8}.kpi b{display:block;font-size:22px;color:var(--gd)}.kpi span{font-size:12px;color:var(--gray)}
 p.k{font-weight:800;color:var(--gray);font-size:13px;margin:16px 0 4px}
-.bol{width:22px;height:22px;border-radius:50%;border:2px solid var(--g);background:#fff;display:inline-block;cursor:pointer;vertical-align:middle;box-sizing:border-box}.bol.on{background:var(--g);box-shadow:inset 0 0 0 3px #fff}
+.bol{width:22px;height:22px;border-radius:50%;border:2px solid var(--g);background:var(--bg);display:inline-block;cursor:pointer;vertical-align:middle;box-sizing:border-box}.bol.on{background:var(--g);box-shadow:inset 0 0 0 3px #fff}
 .seltg{display:inline-flex;align-items:center;gap:8px;font-weight:800;cursor:pointer;user-select:none}.seltg input{width:20px;height:20px;accent-color:var(--g);margin:0}
+
+.eye{display:none;border:0;background:var(--ice);color:var(--gd);border-radius:8px;padding:3px 9px;font-size:16px;cursor:pointer;margin-left:6px;vertical-align:middle}
+@media(max-width:700px){.cm{display:none}.eye{display:inline-block}}
+html[data-t=dark]{color-scheme:dark;--bg:#17191B;--txt:#E4E6E8;--gray:#A5A9AD;--empty:#2A2D31;--line:#3A3E43}
+html[data-t=dark] .fld.f{border-color:#2E6B4C}
+html[data-t=dark] .dia.we{background:#202326}html[data-t=dark] .dia.fer{background:#3A2C18}html[data-t=dark] .dia .fl{color:#E0A458}
+html[data-t=dark] tr.acts td,html[data-t=dark] .kpi,html[data-t=dark] [style*="background:#F6FBF8"]{background:#1E2124!important}
+html[data-t=dark] [style*="background:#FDF3F2"]{background:#3A1F1D!important}
+html[data-t=dark] .pill.off{background:#4A3A12;color:#F2C86B}
+html[data-t=dark] .pc.r{background:#4A1F1C}html[data-t=dark] .pc.y{background:#4A3E12}html[data-t=dark] .pc.g{background:#1A3A27}html[data-t=dark] .pc span{color:#B8BCC0}
+html[data-t=dark] header img,html[data-t=dark] #login img{background:#fff;border-radius:8px;padding:3px}
+html[data-t=dark] #um.open{box-shadow:0 6px 18px rgba(0,0,0,.6)}
+#esqb{background:var(--ice);color:var(--gd)}
 </style></head><body>
 
 <section id="login" class="card">
@@ -69,14 +82,15 @@ p.k{font-weight:800;color:var(--gray);font-size:13px;margin:16px 0 4px}
 </section>
 
 <div id="app" class="hide">
-<header><img src="logo.jpg" alt="DiagOS"><span class="sp"></span><div class="usr"><div class="umenu"><button id="quem" class="who" onclick="mu(event)"></button><div id="um"><button onclick="trocarSenhaUI(false)">Mudar Senha</button><button id="inst" style="display:none" onclick="instalar()">Instalar aplicativo</button><button onclick="sair()">Sair</button></div></div><span id="pill" class="pill">Online</span></div></header>
+<header><img src="logo.jpg" alt="DiagOS"><span class="sp"></span><div class="usr"><div class="umenu"><button id="quem" class="who" onclick="mu(event)"></button><div id="um"><button onclick="trocarSenhaUI(false)">Mudar Senha</button><button id="inst" style="display:none" onclick="instalar()">Instalar aplicativo</button><button id="esqb" onclick="ciclaEsq(event)"></button><button onclick="sair()">Sair</button></div></div><span id="pill" class="pill">Online</span></div></header>
 <nav id="nav"></nav><main id="main"></main></div>
 <div id="dlg" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);padding:12px;z-index:9"></div>
-<div id="fw" style="display:none;position:fixed;right:24px;top:90px;width:560px;height:70vh;min-width:320px;min-height:260px;resize:both;overflow:hidden;background:#fff;border:2px solid var(--g);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.25);z-index:8">
+<div id="fw" style="display:none;position:fixed;right:24px;top:90px;width:560px;height:70vh;min-width:320px;min-height:260px;resize:both;overflow:hidden;background:var(--bg);border:2px solid var(--g);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.25);z-index:8">
  <div style="display:flex;align-items:center;background:var(--gd);color:#fff;padding:6px 12px;font-weight:800"><span style="flex:1">Avisos e Vídeos</span><button onclick="fecharFw()" style="border:0;background:none;color:#fff;font-size:22px;cursor:pointer">×</button></div>
  <iframe id="fwf" style="border:0;width:100%;height:calc(100% - 38px)"></iframe></div>
 <div id="toast"></div>
 
+<script>try{var _e=localStorage.getItem('dg_esq')||'auto';if(_e==='dark'||(_e==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.dataset.t='dark'}catch(_){}</script>
 <script>
 const $=s=>document.querySelector(s), LS=localStorage;
 const S={api:LS.dg_api||'',token:LS.dg_tok||'',user:JSON.parse(LS.dg_user||'null'),aba:'home',sub:'Clientes',edit:null,ano:new Date().getFullYear()};
@@ -207,7 +221,7 @@ async function excluirOS2(id){const m=$('#mx').value.trim();if(m.length<5)return
 function os(){return '<h2>Ordens de Serviço</h2>'+osTab(cache('OS'))}
 async function verPdf(id){try{const j=await api('osPdf',{id});open(URL.createObjectURL(new Blob([Uint8Array.from(atob(j.pdf),c=>c.charCodeAt(0))],{type:'application/pdf'})))}catch(e){toast(e.message)}}
 let PC,PU,FT=[];
-const dlg=(x,nc)=>{$('#dlg').innerHTML='<div class="card" style="max-width:440px;margin:10vh auto;background:#fff">'+x+(nc?'':'<div class="row"><button class="btn sec" onclick="$(\'#dlg\').style.display=\'none\'">Fechar</button></div>')+'</div>';$('#dlg').style.display='block'};
+const dlg=(x,nc)=>{$('#dlg').innerHTML='<div class="card" style="max-width:440px;margin:10vh auto;background:var(--bg)">'+x+(nc?'':'<div class="row"><button class="btn sec" onclick="$(\'#dlg\').style.display=\'none\'">Fechar</button></div>')+'</div>';$('#dlg').style.display='block'};
 async function enviar(id){
  if(!navigator.onLine)return toast('Requer internet');
  try{const j=await api('linkCriar',{id}),o=cache('OS').find(x=>x.ID_OS===id)||{},c=cache('Clientes').find(x=>x.ID_Cliente===o.ID_Cliente)||{};
@@ -238,9 +252,10 @@ const nomeT=id=>(JSON.parse(LS.dg_tec||'[]').find(t=>t.ID_Usuario===id)||{}).Nom
 function tg(tr){const id=tr.dataset.id;S.open=S.open===id?null:id;render()}
 function chamadosHome(){
  const G=ehGestao(),A=podeAgendar(),L=cache('Chamados').filter(c=>['Agendado','Reagendado'].includes(c.Status)&&(G||c.ID_Tecnico===S.user.ID_Usuario)).sort((a,b)=>new Date(a.DataHora_Agendada)-new Date(b.DataHora_Agendada));
- return `<div class="card tw"><b>Chamados Agendados:</b><table><tr><th>Data/hora</th><th>Cliente</th><th>Equipamento</th><th>Técnico</th><th>Motivo</th></tr>`+
- (L.map(c=>{const op=S.open===c.ID_Chamado;return `<tr class="cl${op?' on':''}" data-id="${c.ID_Chamado}" onclick="tg(this)"><td>${fdt(c.DataHora_Agendada)}${c.Status==='Reagendado'?' <span class="pill">reagendado</span>':''}${new Date(c.DataHora_Agendada)<new Date()?' <span class="pill off">atrasado</span>':''}</td><td>${esc(nomeC(c.ID_Cliente))}</td><td>${esc(nomeE(c.ID_Equipamento))}</td><td>${esc(nomeT(c.ID_Tecnico))}</td><td>${esc(c.Motivo)}</td></tr>
+ return `<div class="card tw"><b>Chamados Agendados:</b><table><tr><th>Data/hora</th><th>Cliente</th><th>Equipamento</th><th>Técnico</th><th class="cm">Motivo</th></tr>`+
+ (L.map(c=>{const op=S.open===c.ID_Chamado;return `<tr class="cl${op?' on':''}" data-id="${c.ID_Chamado}" onclick="tg(this)"><td>${fdt(c.DataHora_Agendada)}${c.Status==='Reagendado'?' <span class="pill">reagendado</span>':''}${new Date(c.DataHora_Agendada)<new Date()?' <span class="pill off">atrasado</span>':''}${c.Motivo?` <button class="eye" aria-label="Ver o motivo completo" onclick="event.stopPropagation();verMotivo('${c.ID_Chamado}')">👁</button>`:''}</td><td>${esc(nomeC(c.ID_Cliente))}</td><td>${esc(nomeE(c.ID_Equipamento))}</td><td>${esc(nomeT(c.ID_Tecnico))}</td><td class="cm">${esc(c.Motivo)}</td></tr>
   <tr class="acts${op?'':' hide'}"><td colspan="5"><div class="row" style="margin:0"><button class="btn" onclick="iniciarOS('${c.ID_Chamado}')">Iniciar OS</button>${A?`<button class="btn sec" onclick="editarCh('${c.ID_Chamado}')">Reagendar / Trocar técnico</button><button class="btn sec" onclick="cancelarCh('${c.ID_Chamado}')">Cancelar</button>`:''}</div></td></tr>`}).join('')||'<tr><td colspan="5" class="soon">Nenhum chamado agendado.</td></tr>')+'</table>'+(L.length?'<p class="soon" style="margin:8px 0 0">Clique em um chamado para ver as ações.</p>':'')+'</div>'}
+function verMotivo(id){const c=chById(id)||{};dlg(`<b>Motivo do chamado</b><p class="soon" style="margin:4px 0 10px">${esc(nomeC(c.ID_Cliente))}${c.ID_Equipamento?' · '+esc(nomeE(c.ID_Equipamento)):''}<br>${fdt(c.DataHora_Agendada)}</p><div style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:55vh;overflow:auto">${esc(c.Motivo)}</div>`)}
 const chById=id=>cache('Chamados').find(c=>c.ID_Chamado===id);
 function iniciarOS(id){S.pre=chById(id);S.eos=null;S.aba='nova';render()}
 function editarCh(id){S.edit=chById(id);S.aba='agenda';render()}
@@ -251,15 +266,17 @@ function agenda(){
  return `<h2>${r.ID_Chamado?'Reagendar':'Agendar'} Chamado</h2><div class="card" id="agf"><div class="grid">${sel('ID_Empresa','Empresa',emp)}
  <div><label>Cliente</label><select class="fld" data-n="ID_Cliente" onchange="selCliAg(this.value)"><option></option>${rc(cache('Clientes'),'ID_Cliente').map(c=>opt(c.ID_Cliente,esc(c.Nome))).join('')}</select></div>
  <div><label>Equipamento</label><select class="fld" data-n="ID_Equipamento" id="seq"><option></option></select></div>
- ${campo('DataHora_Agendada','datetime-local','Data e hora',dv)}${sel('ID_Tecnico','Técnico',tec)}</div>
+ ${campo('DataHora_Agendada','datetime-local','Data e hora',dv)}${sel('ID_Tecnico','Técnico',tec)}
+ <div><label>Tipo do chamado</label><select class="fld" data-n="Preventiva"><option value="Não">Corretiva / outros</option><option value="Sim">Preventiva (entra no Calendário)</option></select></div></div>
  <br><label>Motivo</label><textarea class="fld" data-n="Motivo" rows="2"></textarea>
  <div class="row"><button class="btn" onclick="salvarCh()">Salvar</button><button class="btn sec" onclick="S.edit=null;S.aba='home';render()">Cancelar</button></div></div>`}
 function initAgenda(){const r=S.edit||{},f=n=>document.querySelector(`#agf [data-n=${n}]`);
  f('ID_Empresa').value=r.ID_Empresa||'';f('ID_Cliente').value=r.ID_Cliente||'';selCliAg(r.ID_Cliente||'');f('ID_Equipamento').value=r.ID_Equipamento||'';
- f('ID_Tecnico').value=r.ID_Tecnico||S.user.ID_Usuario;f('Motivo').value=r.Motivo||'';marcar()}
+ f('ID_Tecnico').value=r.ID_Tecnico||S.user.ID_Usuario;f('Motivo').value=r.Motivo||'';f('Preventiva').value=r.ID_Prev?'Sim':'Não';if(r.ID_Prev)f('Preventiva').disabled=true;marcar()}
 function selCliAg(id){$('#seq').innerHTML='<option></option>'+rc(cache('Equipamentos'),'ID_Equipamento').filter(e=>e.ID_Cliente===id).map(e=>opt(e.ID_Equipamento,esc(e.Instrumento)+' · '+esc(e.Serial))).join('');marcar()}
 function salvarCh(){const rec={...(S.edit||{})};document.querySelectorAll('#agf [data-n]').forEach(i=>rec[i.dataset.n]=i.value);
  for(const k of ['ID_Empresa','ID_Cliente','DataHora_Agendada'])if(!rec[k])return toast('Preencha: '+k.replace(/_/g,' '));
+ if(rec.Preventiva==='Sim'){if(!rec.ID_Equipamento)return toast('Preventiva: selecione o equipamento');if(!rec.Motivo)rec.Motivo='Manutenção preventiva'}
  rec.Status=S.edit&&S.edit.ID_Chamado?'Reagendado':'Agendado';S.edit=null;S.aba='home';gravar('Chamados',rec);render()}
 function prefill(){const c=S.pre,f=n=>document.querySelector(`#osf [data-n=${n}]`);
  f('ID_Empresa').value=c.ID_Empresa||'';f('ID_Cliente').value=c.ID_Cliente||'';selCli(c.ID_Cliente);f('ID_Equipamento').value=c.ID_Equipamento||'';selEq(c.ID_Equipamento);f('Motivo_Chamado').value=c.Motivo||'';if(c.ID_Prev)f('Tipo').value='Preventiva';marcar()}
@@ -559,10 +576,16 @@ function refrescar(){if(S.token&&navigator.onLine&&['home','os','ext'].includes(
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refrescar()});setInterval(refrescar,120000);
 
 // ---------- Interface, logo e relatório (Administração) + PWA ----------
+var TM=null;
+const ESQN={auto:'Aparência: Automática',dark:'Aparência: Escura',light:'Aparência: Clara'},mqEsc=matchMedia('(prefers-color-scheme: dark)');
+const escuro=()=>{const e=LS.dg_esq||'auto';return e==='dark'||(e==='auto'&&mqEsc.matches)};
+function aplicarEsq(){document.documentElement.dataset.t=escuro()?'dark':'light';aplicarTema(TM||temaLS().tema||TEMA0);const b=$('#esqb');if(b)b.textContent=ESQN[LS.dg_esq||'auto']}
+function ciclaEsq(e){if(e)e.stopPropagation();const o={auto:'dark',dark:'light',light:'auto'};LS.dg_esq=o[LS.dg_esq||'auto'];aplicarEsq()}
+try{mqEsc.addEventListener?mqEsc.addEventListener('change',aplicarEsq):mqEsc.addListener(aplicarEsq)}catch(_){}
 const TEMA0={g:'#2DB56E',gd:'#0E9444',ice:'#E4F3EC',nome:'DiagOS'};
 const temaLS=()=>{try{return JSON.parse(LS.dg_tema||'null')||{}}catch(_){return {}}};
-function aplicarTema(t,logo){t=t||TEMA0;const r=document.documentElement.style;r.setProperty('--g',t.g);r.setProperty('--gd',t.gd);r.setProperty('--ice',t.ice);document.title=t.nome||'DiagOS';
-  const m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',t.gd);
+function aplicarTema(t,logo){t=t||TEMA0;const r=document.documentElement.style;r.setProperty('--g',t.g);r.setProperty('--gd',t.gd);TM=t;r.setProperty('--ice',escuro()?`color-mix(in srgb, ${t.g} 24%, #17191B)`:t.ice);document.title=t.nome||'DiagOS';
+  const m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',escuro()?'#17191B':t.gd);
   if(logo!==undefined)document.querySelectorAll('img[alt="DiagOS"]').forEach(i=>i.src=logo||'logo.jpg')}
 async function carregarTema(forcar){ // sem login: só aparência; guarda no aparelho para funcionar offline
   const c=temaLS();if(c.tema)aplicarTema(c.tema,c.logo);if(!S.api||!navigator.onLine)return;
@@ -623,6 +646,6 @@ async function instalar(){if(PI){PI.prompt();await PI.userChoice;PI=null;$('#ins
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 
 if(!S.api)$('#urlbox').classList.remove('hide');
-carregarTema();
+aplicarEsq();carregarTema();
 if(S.token&&S.user)iniciar();
 </script></body></html>
