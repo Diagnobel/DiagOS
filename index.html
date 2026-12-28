@@ -177,12 +177,12 @@ async function devolverOS2(id){const m=$('#mx').value.trim();if(m.length<5)retur
 function audEst(){return S.au||(S.au={cli:'',eq:'',serial:'',de:'',ate:'',res:null,sel:{},trunc:false,busy:false})}
 function aud(){
   if(!ehGestao())return '<h2>Auditoria</h2><div class="card soon">Acesso restrito à gestão.</div>';
-  const A=audEst(),eqs=[...new Set(cache('Equipamentos').filter(e=>!A.cli||e.ID_Cliente===A.cli).map(e=>String(e.Instrumento||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+  const A=audEst(),sers=cache('Equipamentos').filter(e=>(!A.cli||e.ID_Cliente===A.cli)&&(!A.eq||String(e.Instrumento||'').trim()===A.eq)&&e.Serial).sort((a,b)=>String(a.Serial).localeCompare(String(b.Serial),'pt-BR',{numeric:true})),eqs=[...new Set(cache('Equipamentos').filter(e=>!A.cli||e.ID_Cliente===A.cli).map(e=>String(e.Instrumento||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
   const R=A.res,n=R?R.filter(o=>A.sel[o.ID_OS]).length:0,tot=R?R.length:0;
   return `<h2>Auditoria</h2><div class="card"><div class="grid">
-   <div><label>Cliente</label><select class="fld" onchange="audSet('cli',this.value);S.au.eq='';render()"><option value=""></option>${rc(cache('Clientes'),'ID_Cliente').map(c=>`<option value="${c.ID_Cliente}"${c.ID_Cliente===A.cli?' selected':''}>${esc(c.Nome)}</option>`).join('')}</select></div>
-   <div><label>Equipamento</label><select class="fld" onchange="audSet('eq',this.value)"><option value=""></option>${eqs.map(e=>`<option value="${esc(e)}"${e===A.eq?' selected':''}>${esc(e)}</option>`).join('')}</select></div>
-   <div><label>Serial</label><input class="fld" placeholder=" " value="${esc(A.serial)}" oninput="audSet('serial',this.value)"></div>
+   <div><label>Cliente</label><select class="fld" onchange="audSet('cli',this.value);S.au.eq='';S.au.serial='';render()"><option value=""></option>${rc(cache('Clientes'),'ID_Cliente').map(c=>`<option value="${c.ID_Cliente}"${c.ID_Cliente===A.cli?' selected':''}>${esc(c.Nome)}</option>`).join('')}</select></div>
+   <div><label>Equipamento</label><select class="fld" onchange="audSet('eq',this.value);S.au.serial='';render()"><option value=""></option>${eqs.map(e=>`<option value="${esc(e)}"${e===A.eq?' selected':''}>${esc(e)}</option>`).join('')}</select></div>
+   <div><label>Serial</label><input class="fld" list="dlSer" autocomplete="off" placeholder=" " value="${esc(A.serial)}" oninput="audSet('serial',this.value)"><datalist id="dlSer">${sers.map(e=>`<option value="${esc(e.Serial)}">${esc(e.Instrumento)} · ${esc(nomeC(e.ID_Cliente))}${e.Unidade?' · '+esc(e.Unidade):''}</option>`).join('')}</datalist></div>
    <div><label>Período: de</label><input class="fld" type="date" placeholder=" " value="${A.de}" onchange="audSet('de',this.value)"></div>
    <div><label>até</label><input class="fld" type="date" placeholder=" " value="${A.ate}" onchange="audSet('ate',this.value)"></div></div>
    <div class="row"><button class="btn" onclick="audBuscar()"${A.busy?' disabled':''}>${A.busy?'Buscando…':'Buscar'}</button><button class="btn sec" onclick="S.au=null;render()">Limpar</button></div></div>
@@ -479,12 +479,31 @@ function campo(n,t,lb,v=''){
   if(t.startsWith('opt:')||t.startsWith('sel:')){
     const o=t.startsWith('opt:')?t.slice(4).split(',').map(x=>[x,x]):rc(cache(t.slice(4)),SC[t.slice(4)].k).map(x=>[x[SC[t.slice(4)].k],x.Nome]);
     h=`<select class="fld" data-n="${n}"><option value=""></option>${o.map(([a,b])=>`<option value="${a}" ${a==v?'selected':''}>${b}</option>`).join('')}</select>`}
-  else{if(t==='date'&&v)v=String(v).slice(0,10);h=`<input class="fld" data-n="${n}" type="${t}" placeholder=" " value="${String(v).replace(/"/g,'&quot;')}">`}
+  else{if(t==='date'&&v)v=String(v).slice(0,10);const sg=S.sub==='Equipamentos'&&(n==='Instrumento'||n==='Fabricante');
+   h=`<input class="fld" data-n="${n}" type="${t}" placeholder=" " value="${String(v).replace(/"/g,'&quot;')}"${sg?` list="dl_${n}" autocomplete="off"`:''}>`+(sg?`<datalist id="dl_${n}">${nomesEq(n).map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`:'')}
   return `<div><label>${lb}</label>${h}</div>`}
+const nzN=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+const nomesEq=n=>[...new Set(cache('Equipamentos').map(e=>String(e[n]||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+function dist(a,b){const m=a.length,n=b.length,d=Array.from({length:m+1},(_,i)=>[i,...Array(n).fill(0)]);for(let j=1;j<=n;j++)d[0][j]=j;for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[m][n]}
+function similarNome(v,lista){ // nome já cadastrado igual (sem acento/caixa/pontuação) ou parecido; null se não houver
+  const x=nzN(v);if(!x)return null;let best=null;
+  for(const o of lista){const y=nzN(o);if(!y)continue;if(o===v)return {nome:o,igual:true};
+    if(x===y)return {nome:o,igual:true,ajuste:true};
+    const dd=dist(x,y),lim=Math.min(2,Math.floor(Math.max(x.length,y.length)/5)),cont=Math.min(x.length,y.length)>=5&&(x.includes(y)||y.includes(x));
+    if((dd<=lim||cont)&&(!best||dd<best.d))best={nome:o,d:dd}}
+  return best}
+function checarNomeEq(rec,orig){ // evita variações do mesmo nome de equipamento; devolve false se o usuário cancelou
+  for(const n of ['Instrumento','Fabricante']){
+    const v=String(rec[n]||'').trim();rec[n]=v;if(!v||v===String(orig[n]||'').trim())continue;
+    const s=similarNome(v,nomesEq(n));if(!s||(s.igual&&!s.ajuste))continue;
+    if(s.ajuste){rec[n]=s.nome;toast('Nome ajustado ao já cadastrado: '+s.nome);continue}
+    if(confirm('Já existe "'+s.nome+'" cadastrado.\n\nOK = usar "'+s.nome+'" (recomendado)\nCancelar = manter "'+v+'" como um nome novo'))rec[n]=s.nome}
+  return true}
 function salvarForm(){
   const rec={...(S.edit||{})};document.querySelectorAll('.fld[data-n]').forEach(i=>rec[i.dataset.n]=i.value);
   const ob=SC[S.sub].f[0][0]; if(!rec[ob])return toast('Preencha: '+ob);
   if(S.sub==='Clientes'){const d=(rec.CNPJ_CPF||'').replace(/\D/g,''),t=docTp();if(d){if(d.length!==11&&d.length!==14)return toast('CNPJ tem 14 dígitos e CPF tem 11');const real=d.length===11?'CPF':'CNPJ';if(t&&t!==real)return toast('O número tem '+d.length+' dígitos, mas o tipo marcado é '+t);rec.Doc_Tipo=real}else rec.Doc_Tipo=''}
+  if(S.sub==='Equipamentos')checarNomeEq(rec,S.edit||{});
   S.edit=null;gravar(S.sub,rec)}
 function marcar(){document.querySelectorAll('.fld').forEach(i=>i.classList.toggle('f',i.value!==''))}
 document.addEventListener('input',e=>e.target.classList.contains('fld')&&e.target.classList.toggle('f',e.target.value!==''));
