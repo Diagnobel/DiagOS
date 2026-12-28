@@ -106,10 +106,12 @@ async function entrar(){
 }
 function sair(){['dg_tok','dg_user'].forEach(k=>LS.removeItem(k));Object.keys(LS).filter(k=>/^dc_|^dq/.test(k)).forEach(k=>LS.removeItem(k));location.reload()}
 
-async function atualizar(){
+async function atualizar(quieto){
   if(!navigator.onLine)return;
   try{await sincronizar();for(const e in SC)LS['dc_'+e]=JSON.stringify((await api('listar',{entidade:e})).linhas);
-      LS.dc_OS=JSON.stringify((await api('listar',{entidade:'OS',ano:S.ano})).linhas);try{const A=await api('anos');LS.dg_anos=JSON.stringify(A.anos);if(!A.anos.includes(S.ano))S.ano=A.atual}catch(_){}LS.dg_tec=JSON.stringify((await api('tecnicos')).linhas);LS.dc_Atendimentos=JSON.stringify((await api('listar',{entidade:'Atendimentos',ano:S.ano})).linhas);LS.dc_Avisos=JSON.stringify((await api('avisosListar')).linhas);LS.dc_Videos=JSON.stringify((await api('videosListar')).linhas);try{LS.dg_fer=JSON.stringify((await api('feriados')).mapa);if(ehGestao()){const P=await api('prevListar');LS.dc_Prev=JSON.stringify(P.linhas);LS.dg_ferx=P.extras||''}}catch(_){}render()}
+      LS.dc_OS=JSON.stringify((await api('listar',{entidade:'OS',ano:S.ano})).linhas);try{const A=await api('anos');LS.dg_anos=JSON.stringify(A.anos);if(!A.anos.includes(S.ano))S.ano=A.atual}catch(_){}LS.dg_tec=JSON.stringify((await api('tecnicos')).linhas);LS.dc_Atendimentos=JSON.stringify((await api('listar',{entidade:'Atendimentos',ano:S.ano})).linhas);LS.dc_Avisos=JSON.stringify((await api('avisosListar')).linhas);LS.dc_Videos=JSON.stringify((await api('videosListar')).linhas);try{LS.dg_fer=JSON.stringify((await api('feriados')).mapa);if(ehGestao()){const P=await api('prevListar');LS.dc_Prev=JSON.stringify(P.linhas);LS.dg_ferx=P.extras||''}}catch(_){}
+      // atualização automática (login, volta da internet, timer) nunca redesenha telas de preenchimento
+      const ae=document.activeElement;if(!(quieto&&(['nova','agenda','cad','adm','cal','aud'].includes(S.aba)||(ae&&ae.closest&&ae.closest('#main')&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)))))render()}
   catch(e){if(/Sessão/.test(e.message))sair()}
 }
 let LG='';
@@ -130,7 +132,7 @@ async function gravar(ent,rec){
 function pill(){const p=$('#pill'),n=fila().length,on=navigator.onLine;p.className='pill'+(on?'':' off');p.textContent=(on?'Online':'Offline')+(n?` · ${n} pendente(s)`:'')}
 
 function iniciar(){$('#login').classList.add('hide');$('#app').classList.remove('hide');{const c=PF()==='Técnico'?'tec':PF()==='Gerente'?'ger':PF()==='Administrador'?'root':'adm';$('#quem').textContent=String(S.user.Nome||'').trim().split(/\s+/)[0]+' ▾';$('#quem').className='who '+c;$('#um').className=c}
-  $('#nav').innerHTML=ABAS.filter(([k])=>!['aud','adm','cal'].includes(k)||ehGestao()).map(([k,n])=>`<button data-k="${k}" onclick="S.aba='${k}';S.users=null;S.edit=null;S.eos=null;S.uedit=null;S.aedit=null;S.vedit=null;S.open=null;S.mst=null;S.msp=null;render()">${n}</button>`).join('');pill();render();if(S.user.Trocar_Senha==='Sim')trocarSenhaUI(true);else atualizar()}
+  $('#nav').innerHTML=ABAS.filter(([k])=>!['aud','adm','cal'].includes(k)||ehGestao()).map(([k,n])=>`<button data-k="${k}" onclick="S.aba='${k}';S.users=null;S.edit=null;S.eos=null;S.uedit=null;S.aedit=null;S.vedit=null;S.open=null;S.mst=null;S.msp=null;render()">${n}</button>`).join('');pill();render();if(S.user.Trocar_Senha==='Sim')trocarSenhaUI(true);else atualizar(1)}
 function render(){
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.k===S.aba));
   if(S.aba!=='cal'&&S.cal)S.cal.pend={}; // sair da tela sem atualizar descarta as mudanças
@@ -469,7 +471,7 @@ function salvarForm(){
 function marcar(){document.querySelectorAll('.fld').forEach(i=>i.classList.toggle('f',i.value!==''))}
 document.addEventListener('input',e=>e.target.classList.contains('fld')&&e.target.classList.toggle('f',e.target.value!==''));
 document.addEventListener('change',e=>e.target.classList.contains('fld')&&e.target.classList.toggle('f',e.target.value!==''));
-addEventListener('online',()=>{pill();atualizar()});addEventListener('offline',pill);
+addEventListener('online',()=>{pill();atualizar(1)});addEventListener('offline',pill);
 function fecharFw(){$('#fw').style.display='none';$('#fwf').src='about:blank'}
 function abrirAvisos(id,tab){const q='#'+new URLSearchParams({a:id||'',t:tab||''}).toString();
  if(/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)||innerWidth<700)return window.open('avisos.html'+q,'_blank');
@@ -553,7 +555,7 @@ async function trocaMail1(){try{await api('masterTrocarEmailIniciar',{novoEmail:
 async function trocaMail2(){try{await api('masterTrocarEmailConfirmar',{codigo:$('#mc').value});$('#dlg').style.display='none';S.mst=null;toast('E-mail atualizado');render()}catch(e){toast(e.message)}}
 function mu(e){if(e)e.stopPropagation();$('#um').classList.toggle('open')}
 document.addEventListener('click',()=>$('#um').classList.remove('open'));
-function refrescar(){if(S.token&&navigator.onLine&&['home','os','ext'].includes(S.aba))atualizar()} // não interrompe formulários em preenchimento
+function refrescar(){if(S.token&&navigator.onLine&&['home','os','ext'].includes(S.aba))atualizar(1)} // não interrompe formulários em preenchimento
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refrescar()});setInterval(refrescar,120000);
 
 // ---------- Interface, logo e relatório (Administração) + PWA ----------
