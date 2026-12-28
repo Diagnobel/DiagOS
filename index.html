@@ -177,11 +177,11 @@ async function devolverOS2(id){const m=$('#mx').value.trim();if(m.length<5)retur
 function audEst(){return S.au||(S.au={cli:'',eq:'',serial:'',de:'',ate:'',res:null,sel:{},trunc:false,busy:false})}
 function aud(){
   if(!ehGestao())return '<h2>Auditoria</h2><div class="card soon">Acesso restrito à gestão.</div>';
-  const A=audEst(),eqs=rc(cache('Equipamentos'),'ID_Equipamento').filter(e=>!A.cli||e.ID_Cliente===A.cli);
+  const A=audEst(),eqs=[...new Set(cache('Equipamentos').filter(e=>!A.cli||e.ID_Cliente===A.cli).map(e=>String(e.Instrumento||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
   const R=A.res,n=R?R.filter(o=>A.sel[o.ID_OS]).length:0,tot=R?R.length:0;
   return `<h2>Auditoria</h2><div class="card"><div class="grid">
    <div><label>Cliente</label><select class="fld" onchange="audSet('cli',this.value);S.au.eq='';render()"><option value=""></option>${rc(cache('Clientes'),'ID_Cliente').map(c=>`<option value="${c.ID_Cliente}"${c.ID_Cliente===A.cli?' selected':''}>${esc(c.Nome)}</option>`).join('')}</select></div>
-   <div><label>Equipamento</label><select class="fld" onchange="audSet('eq',this.value)"><option value=""></option>${eqs.map(e=>`<option value="${e.ID_Equipamento}"${e.ID_Equipamento===A.eq?' selected':''}>${esc(e.Instrumento)} · ${esc(e.Serial)}</option>`).join('')}</select></div>
+   <div><label>Equipamento</label><select class="fld" onchange="audSet('eq',this.value)"><option value=""></option>${eqs.map(e=>`<option value="${esc(e)}"${e===A.eq?' selected':''}>${esc(e)}</option>`).join('')}</select></div>
    <div><label>Serial</label><input class="fld" placeholder=" " value="${esc(A.serial)}" oninput="audSet('serial',this.value)"></div>
    <div><label>Período: de</label><input class="fld" type="date" placeholder=" " value="${A.de}" onchange="audSet('de',this.value)"></div>
    <div><label>até</label><input class="fld" type="date" placeholder=" " value="${A.ate}" onchange="audSet('ate',this.value)"></div></div>
@@ -206,7 +206,7 @@ const audIds=()=>{const A=audEst();return A.res.filter(o=>A.sel[o.ID_OS]).map(o=
 function baixarB64(b64,nome,tipo){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([Uint8Array.from(atob(b64),c=>c.charCodeAt(0))],{type:tipo}));a.download=nome;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
 async function audExportar(){
   const A=audEst(),ids=audIds();if(!ids.length)return toast('Nenhuma OS selecionada');
-  const cn=A.cli?(cache('Clientes').find(c=>c.ID_Cliente===A.cli)||{}).Nome:'',f=[cn&&'Cliente: '+cn,A.eq&&'Equipamento: '+((cache('Equipamentos').find(e=>e.ID_Equipamento===A.eq)||{}).Instrumento||''),A.serial&&'Serial: '+A.serial,(A.de||A.ate)&&'Período: '+(A.de?dataBR(A.de):'início')+' a '+(A.ate?dataBR(A.ate):'hoje')].filter(Boolean).join(' · ');
+  const cn=A.cli?(cache('Clientes').find(c=>c.ID_Cliente===A.cli)||{}).Nome:'',f=[cn&&'Cliente: '+cn,A.eq&&'Equipamento: '+A.eq,A.serial&&'Serial: '+A.serial,(A.de||A.ate)&&'Período: '+(A.de?dataBR(A.de):'início')+' a '+(A.ate?dataBR(A.ate):'hoje')].filter(Boolean).join(' · ');
   toast('Gerando PDF…');try{const j=await api('auditoriaPdf',{ids,filtros:f});baixarB64(j.pdf,'Auditoria_OS_'+new Date().toISOString().slice(0,10)+'.pdf','application/pdf')}catch(e){toast(e.message)}}
 async function audBaixar(){
   const ids=audIds();if(!ids.length)return toast('Nenhuma OS selecionada');
