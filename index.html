@@ -11,7 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#fff;--g:#2DB56E;--gd:#0E9444;--gray:#6D6E71;--txt:#414042;--ice:#E4F3EC;--empty:#ECEDEE;--line:#D9DBDC}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:15px Nunito,Arial,sans-serif}
+*{box-sizing:border-box}body{display:flex;flex-direction:column;min-height:100vh;margin:0;background:var(--bg);color:var(--txt);font:15px Nunito,Arial,sans-serif}
 header{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:3px solid var(--g);flex-wrap:wrap}
 header img{height:56px}.sp{flex:1}.pill{font-size:12px;padding:3px 10px;border-radius:99px;background:var(--ice);color:var(--gd);font-weight:800}
 .pill.off{background:#FDECC8;color:#8a5a00}
@@ -39,8 +39,8 @@ td{padding:8px;border-bottom:1px solid var(--line)}tr.cl{cursor:pointer}tr.cl:ho
 .calup{background:#B3261E!important;color:#fff!important;animation:pls 1s infinite}@keyframes pls{50%{opacity:.55}}
 .seg{display:inline-flex;border:2px solid var(--g);border-radius:10px;overflow:hidden}.seg button{border:0;background:var(--bg);padding:7px 16px;font:800 13px Nunito;cursor:pointer;color:var(--gd)}.seg button.on{background:var(--g);color:#fff}
 .kb .dia{min-height:320px}.kb .pc{font-size:12px}
-.hide{display:none}.soon{color:var(--gray);font-style:italic}
-#login{max-width:360px;margin:50px auto}#login img{display:block;width:60%;max-width:220px;margin:0 auto 18px}#msg{color:#b3261e;min-height:20px;font-weight:600}
+.hide{display:none}#rod{margin-top:auto;padding:14px 16px;text-align:center;font-size:12px;line-height:1.5;color:var(--gray);border-top:1px solid var(--line)}.soon{color:var(--gray);font-style:italic}
+#login{width:100%;max-width:360px;margin:50px auto}#login img{display:block;width:60%;max-width:220px;margin:0 auto 18px}#msg{color:#b3261e;min-height:20px;font-weight:600}
 #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--gd);color:#fff;padding:10px 18px;border-radius:99px;display:none;font-weight:800}
 tr.on>td{background:var(--ice)}tr.acts td{background:#F6FBF8;border-bottom:1px solid var(--line)}
 .btn.hb{padding:12px 16px;font-size:12px}
@@ -84,6 +84,7 @@ html[data-t=dark] #um.open{box-shadow:0 6px 18px rgba(0,0,0,.6)}
 <div id="app" class="hide">
 <header><img src="logo.jpg" alt="DiagOS"><span class="sp"></span><div class="usr"><div class="umenu"><button id="quem" class="who" onclick="mu(event)"></button><div id="um"><button onclick="trocarSenhaUI(false)">Mudar Senha</button><button id="inst" style="display:none" onclick="instalar()">Instalar aplicativo</button><button id="esqb" onclick="ciclaEsq(event)"></button><button onclick="sair()">Sair</button></div></div><span id="pill" class="pill">Online</span></div></header>
 <nav id="nav"></nav><main id="main"></main></div>
+<footer id="rod">Sistema DiagOS - Criado por Leonardo Monteiro - Versão: <span id="ver">…</span> - Iniciativa Grupo Diagnobel CTS.</footer>
 <div id="dlg" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);padding:12px;z-index:9"></div>
 <div id="fw" style="display:none;position:fixed;right:24px;top:90px;width:560px;height:70vh;min-width:320px;min-height:260px;resize:both;overflow:hidden;background:var(--bg);border:2px solid var(--g);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.25);z-index:8">
  <div style="display:flex;align-items:center;background:var(--gd);color:#fff;padding:6px 12px;font-weight:800"><span style="flex:1">Avisos e Vídeos</span><button onclick="fecharFw()" style="border:0;background:none;color:#fff;font-size:22px;cursor:pointer">×</button></div>
@@ -114,7 +115,7 @@ async function entrar(){
   try{
     if(!$('#urlbox').classList.contains('hide'))S.api=$('#api').value.trim();if(!S.api)throw new Error('Informe a URL da API')
     const j=await api('login',{login:$('#lg').value.trim(),senha:$('#pw').value});
-    LS.dg_api=S.api;LS.dg_tok=S.token=j.token;carregarTema();LS.dg_user=JSON.stringify(S.user=j.usuario);LS.dg_emp=JSON.stringify(j.empresas);
+    LS.dg_api=S.api;LS.dg_tok=S.token=j.token;carregarTema();carregarVersao();LS.dg_user=JSON.stringify(S.user=j.usuario);LS.dg_emp=JSON.stringify(j.empresas);
     iniciar();
   }catch(e){$('#msg').textContent=navigator.onLine?e.message:'Primeiro login exige internet.'}
 }
@@ -587,6 +588,9 @@ const temaLS=()=>{try{return JSON.parse(LS.dg_tema||'null')||{}}catch(_){return 
 function aplicarTema(t,logo){t=t||TEMA0;const r=document.documentElement.style;r.setProperty('--g',t.g);r.setProperty('--gd',t.gd);TM=t;r.setProperty('--ice',escuro()?`color-mix(in srgb, ${t.g} 24%, #17191B)`:t.ice);document.title=t.nome||'DiagOS';
   const m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',escuro()?'#17191B':t.gd);
   if(logo!==undefined)document.querySelectorAll('img[alt="DiagOS"]').forEach(i=>i.src=logo||'logo.jpg')}
+async function carregarVersao(){ // versão vigente no Apps Script; guarda no aparelho para aparecer também sem internet
+  const e=$('#ver');if(e)e.textContent=LS.dg_ver||'—';if(!S.api||!navigator.onLine)return;
+  try{const j=await api('versao');if(j.versao){LS.dg_ver=j.versao;if(e)e.textContent=j.versao}}catch(_){}}
 async function carregarTema(forcar){ // sem login: só aparência; guarda no aparelho para funcionar offline
   const c=temaLS();if(c.tema)aplicarTema(c.tema,c.logo);if(!S.api||!navigator.onLine)return;
   try{const j=await api('tema',{v:forcar?'':c.v});if(!j.igual){LS.dg_tema=JSON.stringify({v:j.v,tema:j.tema,logo:j.logo});aplicarTema(j.tema,j.logo)}}catch(_){}}
@@ -646,6 +650,6 @@ async function instalar(){if(PI){PI.prompt();await PI.userChoice;PI=null;$('#ins
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 
 if(!S.api)$('#urlbox').classList.remove('hide');
-aplicarEsq();carregarTema();
+aplicarEsq();carregarTema();carregarVersao();
 if(S.token&&S.user)iniciar();
 </script></body></html>
