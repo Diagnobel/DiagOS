@@ -168,14 +168,14 @@ var SYNC=0,BUSY=0,BUSYEV=null; // SYNC: sincronizações em andamento (pisca "Si
 function pill(){const p=$('#pill'),n=fila().length,on=navigator.onLine,sy=on&&SYNC>0;p.className='pill'+(!on?' off':sy?' sync':'');p.textContent=(!on?'Offline':sy?'Sincronizando…':'Online')+(n?` · ${n} pendente(s)`:'')}
 
 function iniciar(){$('#login').classList.add('hide');$('#app').classList.remove('hide');{const c=PF()==='Técnico'?'tec':PF()==='Gerente'?'ger':PF()==='Administrador'?'root':'adm';$('#quem').textContent=String(S.user.Nome||'').trim().split(/\s+/)[0]+' ▾';$('#quem').className='who '+c;$('#um').className=c}
-  $('#nav').innerHTML=ABAS.filter(([k])=>!['aud','adm','cal'].includes(k)||ehGestao()).map(([k,n])=>`<button data-k="${k}" onclick="S.aba='${k}';S.users=null;S.edit=null;S.eos=null;S.uedit=null;S.aedit=null;S.vedit=null;S.open=null;S.mst=null;S.msp=null;render()">${n}</button>`).join('');pill();render();if(S.user.Trocar_Senha==='Sim')trocarSenhaUI(true);else atualizar(1)}
+  $('#nav').innerHTML=ABAS.filter(([k])=>!['aud','adm','cal'].includes(k)||ehGestao()).map(([k,n])=>`<button data-k="${k}" onclick="S.aba='${k}';S.users=null;S.edit=null;S.eos=null;S.uedit=null;S.aedit=null;S.vedit=null;S.open=null;S.mst=null;S.msp=null;render()">${n}</button>`).join('');pill();const rd=S.aba==='home'&&rascLer();if(rd)S.aba='nova';render();if(rd)toast('Sua OS em digitação foi restaurada');if(S.user.Trocar_Senha==='Sim')trocarSenhaUI(true);else atualizar(1)}
 function render(){
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.k===S.aba));
   if(S.aba!=='cal'&&S.cal)S.cal.pend={}; // sair da tela sem atualizar descarta as mudanças
   const v={home,os,cal:calendario,cad,ext,adm,nova,agenda,aud}[S.aba]();$('#main').innerHTML=v;marcar();if(S.aba==='nova')initNova();if(S.aba==='agenda')initAgenda();if(S.aba==='ext')PU=pad($('#pu'));
 }
 const soon=t=>`<h2>${t}</h2><div class="card soon">Esta área entra na próxima etapa.</div>`;
-function home(){return `<div class="row" style="align-items:center;margin:6px 0 14px"><h2 style="margin:0">Home</h2><button class="btn hb" onclick="S.pre=null;S.eos=null;S.aba='nova';render()">+Nova O.S.</button>${podeAgendar()?`<button class="btn sec hb" onclick="S.edit=null;S.aba='agenda';render()">Agendar Chamado</button>`:''}</div>
+function home(){return `<div class="row" style="align-items:center;margin:6px 0 14px"><h2 style="margin:0">Home</h2><button class="btn hb" onclick="S.pre=null;S.eos=null;S.aba='nova';render()">${rascLer()?'Continuar O.S.':'+Nova O.S.'}</button>${podeAgendar()?`<button class="btn sec hb" onclick="S.edit=null;S.aba='agenda';render()">Agendar Chamado</button>`:''}</div>
  ${chamadosHome()}
  ${avisosHome()}
  ${dashHome()}`}
@@ -275,7 +275,7 @@ function pad(c){const x=c.getContext('2d');let d=0,e=1;x.lineWidth=3;x.lineCap='
  const p=v=>{const r=c.getBoundingClientRect();return[(v.clientX-r.left)*c.width/r.width,(v.clientY-r.top)*c.height/r.height]};
  c.onpointerdown=v=>{d=1;e=0;c.setPointerCapture(v.pointerId);x.beginPath();x.moveTo(...p(v))};
  c.onpointermove=v=>{if(d){x.lineTo(...p(v));x.stroke()}};c.onpointerup=()=>d=0;
- return{clear(){x.clearRect(0,0,c.width,c.height);e=1},png:()=>e?'':c.toDataURL('image/png')}}
+ return{clear(){x.clearRect(0,0,c.width,c.height);e=1},png:()=>e?'':c.toDataURL('image/png'),load(u){const i=new Image();i.onload=()=>{x.drawImage(i,0,0,c.width,c.height);e=0};i.src=u}}}
 const CV='<canvas id="ID" width="600" height="220" style="width:100%;max-width:600px;border:2px dashed var(--g);border-radius:10px;background:#fff"></canvas>';
 function ext(){return `<h2>Extrato Pessoal</h2><h3 style="color:var(--gd);margin:0 0 8px">Minhas OS</h3>`+osTab(cache('OS').filter(o=>o.ID_Tecnico===S.user.ID_Usuario))+dashPessoal()+`<div class="card"><b>Minha assinatura</b><p class="soon">${S.user.Assinatura?'Cadastrada. Desenhe de novo para substituir.':'Ainda não cadastrada: desenhe abaixo e salve.'}</p>${CV.replace('ID','pu')}
  <div class="row"><button class="btn sec" onclick="PU.clear()">Limpar</button><button class="btn" onclick="salvarAssU()">Salvar assinatura</button></div></div>`}
@@ -293,7 +293,7 @@ function chamadosHome(){
   <tr class="acts${op?'':' hide'}"><td colspan="5"><div class="row" style="margin:0"><button class="btn" onclick="iniciarOS('${c.ID_Chamado}')">Iniciar OS</button>${A?`<button class="btn sec" onclick="editarCh('${c.ID_Chamado}')">Reagendar / Trocar técnico</button><button class="btn sec" onclick="cancelarCh('${c.ID_Chamado}')">Cancelar</button>`:''}</div></td></tr>`}).join('')||'<tr><td colspan="5" class="soon">Nenhum chamado agendado.</td></tr>')+'</table>'+(L.length?'<p class="soon" style="margin:8px 0 0">Clique em um chamado para ver as ações.</p>':'')+'</div>'}
 function verMotivo(id){const c=chById(id)||{};dlg(`<b>Motivo do chamado</b><p class="soon" style="margin:4px 0 10px">${esc(nomeC(c.ID_Cliente))}${c.ID_Equipamento?' · '+esc(nomeE(c.ID_Equipamento)):''}<br>${fdt(c.DataHora_Agendada)}</p><div style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:55vh;overflow:auto">${esc(c.Motivo)}</div>`)}
 const chById=id=>cache('Chamados').find(c=>c.ID_Chamado===id);
-function iniciarOS(id){S.pre=chById(id);S.eos=null;S.aba='nova';render()}
+function iniciarOS(id){const d=rascLer();if(d&&d.cham!==id){if(!confirm('Você tem uma OS em digitação neste aparelho. Descartá-la e iniciar esta?'))return;rascLimpar()}S.pre=chById(id);S.eos=null;S.aba='nova';render()}
 function editarCh(id){S.edit=chById(id);S.aba='agenda';render()}
 function cancelarCh(id){if(confirm('Cancelar este chamado?'))return gravar('Chamados',{...chById(id),Status:'Cancelado'})}
 function agenda(){
@@ -341,8 +341,8 @@ function nova(){
  <div class="grid" style="margin-top:12px">${campo('Mao_de_Obra','number','Mão de obra (R$)')}${sel('Condicoes','Condições',par(['A combinar','À vista','Faturado 30 dias','Garantia','Contrato de manutenção']))}${sel('Status','Status ao salvar',par(['Concluída','Em atendimento','Aguardando peça','Aberta']))}</div><p><b id="tot">Total: R$ 0,00</b></p></div>
 ${E?editInfo(E):` <div class="card"><b>Fotos do atendimento (máx. 6)</b><p class="soon">Entram só no PDF da OS (3 por linha, em formato quadrado); não ficam salvas à parte.</p><div class="row"><button class="btn" type="button" onclick="abrirCamera()">📷 Tirar foto</button><button class="btn sec" type="button" onclick="$('#fi').click()">Anexar da galeria</button></div><input type="file" id="fi" accept="image/*" multiple style="display:none" onchange="addFotos(this)"><input type="file" id="fcam" accept="image/*" capture="environment" style="display:none" onchange="addFotos(this)"><div id="fts" class="row" style="margin-top:8px"></div></div>
  <div class="card" id="assc"><b>Assinaturas</b><p class="soon" id="intmsg" style="display:none;color:#B3261E">OS interna: não há assinatura do cliente. Ao concluir, ela segue para a aprovação de um Gestor, Gerente ou Administrador.</p><p class="soon">Técnico: ${S.user.Assinatura?S.user.Nome+' (assinatura do cadastro aplicada automaticamente)':'⚠ cadastre sua assinatura em Extrato Pessoal'}</p>
- <div id="cliass"><label>Cliente: nome de quem assina</label><input class="fld" data-n="Assinante" placeholder=" "><br><br>${CV.replace('ID','pc')}<div class="row"><button class="btn sec" onclick="PC.clear()">Limpar assinatura</button></div></div></div>`}
- <div class="row"><button class="btn big" onclick="salvarOS()">${E?'Salvar alterações':'Salvar OS'}</button><button class="btn big sec" onclick="S.pre=null;S.eos=null;S.aba='${E?'os':'home'}';render()">Cancelar</button></div></div>`}
+ <div id="cliass"><label>Cliente: nome de quem assina</label><input class="fld" data-n="Assinante" placeholder=" "><br><br>${CV.replace('ID','pc')}<div class="row"><button class="btn sec" onclick="PC.clear();rascAgendar()">Limpar assinatura</button></div></div></div>`}
+ <div class="row"><button class="btn big" onclick="salvarOS()">${E?'Salvar alterações':'Salvar OS'}</button><button class="btn big sec" onclick="${E?`S.pre=null;S.eos=null;S.aba='os';render()`:'rascCancelar()'}">Cancelar</button></div></div>`}
 function editInfo(E){return `<div class="card"><b>Fotos e assinaturas</b><p class="soon">${E.fotos===null?'⚠ Esta OS é anterior ao recurso de edição: as fotos do PDF atual não podem ser reaproveitadas e não constarão no PDF refeito.':'As fotos e a assinatura do técnico são mantidas.'} Cada alteração é registrada (quem, quando e o que mudou), o PDF é refeito com a anotação de revisão e links enviados antes ao cliente deixam de valer: envie um novo link depois de salvar.</p></div>`}
 function intTg(on){const c=$('#cliass'),m=$('#intmsg');if(c)c.style.display=on?'none':'';if(m)m.style.display=on?'block':'none'}
 function prefillEdit(){const j=S.eos,o=j.os,f=n=>document.querySelector(`#osf [data-n=${n}]`);
@@ -357,7 +357,31 @@ async function salvarEdicao(f,o){
  o.atend=[...f.querySelectorAll('.at')].map(r=>{const i=r.querySelectorAll('input');return{Data:i[0].value,Inicio:i[1].value,Termino:i[2].value}}).filter(a=>a.Data&&a.Inicio);
  o.itens=[...f.querySelectorAll('.it')].map(r=>{const[c,d,q,v,t]=[...r.querySelectorAll('[data-i]')].map(x=>x.value);return{ID_Catalogo:c,Descricao:d,Qtd:+q||0,Valor_Unit:+v||0,Tipo:t}}).filter(i=>i.Descricao);
  try{const j=await api('osEditar',{id:S.eos.os.ID_OS,dados:o});S.eos=null;S.aba='os';S.open=null;toast(j.aviso||(j.semMudanca?'Nada foi alterado':'OS atualizada. Links enviados antes deixam de valer.'));render();await atualizar()}catch(e){toast(e.message)}}
-function initNova(){FT=[];if(S.eos){prefillEdit()}else{PC=pad($('#pc'));if(S.pre)prefill();addAt();document.querySelector('[data-n=Status]').value='Concluída'}prevUI();marcar();document.querySelector('#osf').addEventListener('input',tot);document.querySelector('#osf').addEventListener('change',prevUI)}
+function initNova(){FT=[];let rb=null;if(S.eos){prefillEdit()}else{PC=pad($('#pc'));rb=rascLer();if(rb)rascAplicar(rb);else{if(S.pre)prefill();addAt();document.querySelector('[data-n=Status]').value='Concluída'}}prevUI();marcar();const F=document.querySelector('#osf');F.addEventListener('input',tot);F.addEventListener('change',prevUI);
+ if(!S.eos){F.addEventListener('input',rascAgendar);F.addEventListener('change',rascAgendar);$('#pc').addEventListener('pointerup',rascAgendar);if(rb)F.insertAdjacentHTML('afterbegin',`<div class="card" id="rbn" style="border-left:4px solid var(--g)"><b>Rascunho restaurado</b><p class="soon" style="margin:4px 0 8px">Esta OS ficou salva neste aparelho em ${fdt(new Date(rb.t).toISOString())}. Continue de onde parou: ela só sai daqui quando você salvar a OS ou descartar o rascunho.</p><button class="btn sec" type="button" onclick="rascDescartar()">Descartar rascunho</button></div>`)}}
+// ---------- Rascunho da OS: uma por usuário, guardado neste aparelho (sobrevive a recarregar, fechar ou trocar de app) ----------
+const RK=()=>'dg_rasc_'+((S.user&&S.user.ID_Usuario)||'');
+let RT=0,RAVISO=0;
+function rascLer(){try{return JSON.parse(LS[RK()]||'null')}catch(_){return null}}
+function rascLimpar(){clearTimeout(RT);try{LS.removeItem(RK())}catch(_){}}
+function rascAgendar(){clearTimeout(RT);RT=setTimeout(rascSalvar,400)}
+function rascSalvar(){clearTimeout(RT);if(S.aba!=='nova'||S.eos||!S.user)return;const f=document.querySelector('#osf');if(!f||!PC)return;
+ const d={v:1,t:Date.now(),ab:S.ab,fid:S.fid||'',cham:S.pre?S.pre.ID_Chamado||'':'',campos:{},atend:[],itens:[],ass:PC.png(),fotos:FT.slice()};
+ f.querySelectorAll('[data-n]').forEach(i=>d.campos[i.dataset.n]=i.type==='checkbox'?i.checked:i.value);
+ d.atend=[...f.querySelectorAll('.at')].map(r=>[...r.querySelectorAll('input')].map(i=>i.value));
+ d.itens=[...f.querySelectorAll('.it')].map(r=>[...r.querySelectorAll('[data-i]')].map(i=>i.value));
+ const C=d.campos,util=['ID_Cliente','ID_Equipamento','Motivo_Chamado','Descricao_Atendimento','Observacoes','Assinante','Mao_de_Obra'].some(k=>C[k])||d.atend.some(a=>a[0])||d.itens.some(a=>a[1])||d.fotos.length||d.ass;
+ if(!util){rascLimpar();return}
+ try{LS[RK()]=JSON.stringify(d)}catch(_){d.fotos=[];try{LS[RK()]=JSON.stringify(d);if(!RAVISO){RAVISO=1;toast('As fotos não cabem no rascunho; o restante está protegido')}}catch(__){}}}
+function rascAplicar(d){const f=document.querySelector('#osf'),q=n=>f.querySelector(`[data-n=${n}]`);
+ const todos=()=>Object.entries(d.campos).forEach(([n,v])=>{const e=q(n);if(!e||e.disabled)return;if(e.type==='checkbox'){e.checked=!!v;return}e.value=v;if(e.tagName==='SELECT'&&v&&e.value!==v){e.insertAdjacentHTML('beforeend',`<option value="${esc(v)}">${esc(v)}</option>`);e.value=v}});
+ todos();if(d.campos.ID_Cliente)selCli(d.campos.ID_Cliente);todos();intTg(!!d.campos.Interno);
+ $('#ats').innerHTML='';(d.atend.length?d.atend:[['','','']]).forEach(a=>{addAt();const r=[...f.querySelectorAll('.at')].pop().querySelectorAll('input');a.forEach((v,i)=>{if(r[i])r[i].value=v})});
+ $('#its').innerHTML='';d.itens.forEach(a=>{addIt();const r=[...f.querySelectorAll('.it')].pop().querySelectorAll('[data-i]');a.forEach((v,i)=>{if(r[i])r[i].value=v})});
+ FT=(d.fotos||[]).slice();fotosUI();if(d.ass)PC.load(d.ass);if(d.ab)S.ab=d.ab;S.fid=d.fid||S.fid||null;S.pre=d.cham?(chById(d.cham)||{ID_Chamado:d.cham}):null;tot()}
+function rascDescartar(){if(!confirm('Descartar a OS em digitação? Tudo o que foi digitado nela será perdido.'))return;rascLimpar();S.pre=null;S.fid=null;S.eos=null;render();toast('Rascunho descartado')}
+function rascCancelar(){if(rascLer()&&!confirm('Sair e descartar a OS em digitação? Para continuar depois, use as abas do app em vez de Cancelar.'))return;rascLimpar();S.pre=null;S.fid=null;S.aba='home';render()}
+addEventListener('pagehide',rascSalvar);document.addEventListener('visibilitychange',()=>{if(document.hidden)rascSalvar()});
 const FOTO_MAX=6,FOTO_LADO=900;
 // Recorte 1:1 centralizado: o lado do quadrado é o MENOR lado da imagem real (câmera ou arquivo), então nunca passa das bordas dela.
 function quadrada(src,w,h){const l=Math.min(w,h),o=Math.min(l,FOTO_LADO),c=document.createElement('canvas');c.width=c.height=o;
@@ -379,7 +403,7 @@ function trocarCamera(){CAMFACE=CAMFACE==='environment'?'user':'environment';lig
 function fecharCamera(){pararCamera();$('#dlg').style.display='none';$('#dlg').innerHTML=''}
 function tirarFoto(){const v=$('#cmv');if(!v||!v.videoWidth)return toast('A câmera ainda está iniciando');if(FT.length>=FOTO_MAX)return toast('Máximo de '+FOTO_MAX+' fotos');
  FT.push(quadrada(v,v.videoWidth,v.videoHeight));fotosUI();const n=$('#cmn');if(n)n.textContent=FT.length+' de '+FOTO_MAX+' fotos. Capture outra ou toque em Concluir.';if(FT.length>=FOTO_MAX)fecharCamera()}
-function fotosUI(){$('#fts').innerHTML=FT.map((d,i)=>`<div style="position:relative"><img src="${d}" style="width:80px;height:80px;object-fit:cover;border-radius:8px;border:1px solid var(--line)"><button class="btn" style="position:absolute;top:-8px;right:-8px;padding:0 9px" onclick="FT.splice(${i},1);fotosUI()">×</button></div>`).join('')}
+function fotosUI(){$('#fts').innerHTML=FT.map((d,i)=>`<div style="position:relative"><img src="${d}" style="width:80px;height:80px;object-fit:cover;border-radius:8px;border:1px solid var(--line)"><button class="btn" style="position:absolute;top:-8px;right:-8px;padding:0 9px" onclick="FT.splice(${i},1);fotosUI()">×</button></div>`).join('');rascAgendar()}
 function selCli(id){const c=cache('Clientes').find(x=>x.ID_Cliente===id)||{},f=n=>document.querySelector(`[data-n=${n}]`);
  f('Contato').value=c.Contato_Padrao||'';f('Email_Cliente').value=c.Email||'';$('#seq').innerHTML='<option></option>'+rc(cache('Equipamentos'),'ID_Equipamento').filter(e=>e.ID_Cliente===id).map(e=>opt(e.ID_Equipamento,e.Instrumento+' · '+e.Serial)).join('');marcar()}
 function selEq(id){const e=cache('Equipamentos').find(x=>x.ID_Equipamento===id)||{};document.querySelector('[data-n=Setor]').value=e.Setor||'';marcar()}
@@ -390,7 +414,7 @@ function addIt(){$('#its').insertAdjacentHTML('beforeend',`<div class="grid it" 
  <div><label>Quantidade</label><input class="fld" data-i type="number" min="0" placeholder=" " value="1"></div>
  <div><label>Valor unitário (R$)</label><input class="fld" data-i type="number" step="0.01" placeholder=" "></div>
  <div><label>Tipo</label><select class="fld" data-i><option>Peça</option><option>Serviço</option></select></div>
- <div><button class="btn sec" type="button" onclick="this.closest('.it').remove();tot()">Remover item</button></div></div>`);marcar()}
+ <div><button class="btn sec" type="button" onclick="this.closest('.it').remove();tot();rascAgendar()">Remover item</button></div></div>`);marcar()}
 function catIt(s){const p=cache('Pecas_Servicos').find(x=>x.ID_Catalogo===s.value);if(!p)return;const i=[...s.closest('.it').querySelectorAll('[data-i]')];i[1].value=p.Descricao;i[3].value=p.Valor_Padrao;i[4].value=p.Tipo||'Peça';marcar();tot()}
 function tot(){let t=+document.querySelector('[data-n=Mao_de_Obra]').value||0;document.querySelectorAll('.it').forEach(r=>{const i=[...r.querySelectorAll('[data-i]')];t+=(+i[2].value||0)*(+i[3].value||0)});$('#tot').textContent='Total: R$ '+t.toFixed(2).replace('.',',')}
 async function salvarOS(){
@@ -403,7 +427,7 @@ async function salvarOS(){
  o.ID_Chamado=S.pre?S.pre.ID_Chamado:'';o.fotos=FT.slice();o.logoUrl=new URL('logo.jpg',location.href).href;o.abertura=S.ab;o.dispositivo=navigator.userAgent.slice(0,120);o.tmp='LOCAL-'+Date.now();o.fid=S.fid=S.fid||(Date.now().toString(36)+Math.random().toString(36).slice(2,10));
  o.atend=[...f.querySelectorAll('.at')].map(r=>{const i=r.querySelectorAll('input');return{Data:i[0].value,Inicio:i[1].value,Termino:i[2].value}}).filter(a=>a.Data&&a.Inicio);
  o.itens=[...f.querySelectorAll('.it')].map(r=>{const[c,d,q,v,t]=[...r.querySelectorAll('[data-i]')].map(x=>x.value);return{ID_Catalogo:c,Descricao:d,Qtd:+q||0,Valor_Unit:+v||0,Tipo:t}}).filter(i=>i.Descricao);
- const q=fila();q.push({tmp:o.tmp,entidade:'OS',registro:o});try{LS.dq=JSON.stringify(q)}catch(_){return toast('Memória do aparelho cheia: sincronize as OS pendentes antes de criar outra')}pill();S.pre=null;S.fid=null;S.aba='os';render();
+ const q=fila();q.push({tmp:o.tmp,entidade:'OS',registro:o});try{LS.dq=JSON.stringify(q)}catch(_){return toast('Memória do aparelho cheia: sincronize as OS pendentes antes de criar outra')}pill();rascLimpar();S.pre=null;S.fid=null;S.aba='os';render();
  navigator.onLine?sincronizar().then(atualizar).catch(e=>toast(e.message)):toast('Sem internet: OS salva no aparelho');
 }
 // ---------- Preventivas e Calendário ----------
