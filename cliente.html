@@ -29,15 +29,18 @@ function draw(){const o=D.os;
  <p><b>Mão de obra:</b> ${R(o.Mao)} · <b>Total: ${R(o.Total)}</b></p>
  <p class="k">Assinatura do técnico ${esc(o.Tecnico)}: validada ✔</p>
  ${D.pdf?'<button class="btn sec" onclick="verPdf()">Ver PDF completo</button>':''}</div>`+
- (D.assinado?'<div class="card ok">Esta OS já foi assinada. Obrigado!</div>':`<div class="card"><b>Assinatura do cliente</b><br><br><div class="k">Seu nome</div><input class="fld" id="nm" placeholder=" " oninput="this.classList.toggle('f',this.value!=='')"><br><br>
+ (D.assinado?`<div class="card ok">Esta OS já foi assinada. Obrigado!${botaoBaixar()}</div>`:`<div class="card"><b>Assinatura do cliente</b><br><br><div class="k">Seu nome</div><input class="fld" id="nm" placeholder=" " oninput="this.classList.toggle('f',this.value!=='')"><br><br>
  <canvas id="pc" width="600" height="220" style="width:100%;border:2px dashed var(--g);border-radius:10px;background:#fff"></canvas>
  <div class="row"><button class="btn sec" onclick="PD.clear()">Limpar</button><button class="btn" onclick="assinar()">Assinar e confirmar</button></div></div>`);
  if(!D.assinado)PD=pad($('#pc'))}
+function nomePdf(){return 'OS '+String(D.os.id||D.os.num).replace(/[^A-Za-z0-9-]/g,'')+'.pdf'}
+function baixarPdf(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([Uint8Array.from(atob(D.pdf),c=>c.charCodeAt(0))],{type:'application/pdf'}));a.download=nomePdf();document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
+function botaoBaixar(){return D.pdf?`<div class="row"><button class="btn" onclick="baixarPdf()">Baixar PDF da OS ${esc(D.os.id||D.os.num)}</button></div>`:''}
 function verPdf(){open(URL.createObjectURL(new Blob([Uint8Array.from(atob(D.pdf),c=>c.charCodeAt(0))],{type:'application/pdf'})))}
 let OCP=0;
 async function assinar(){if(OCP)return;const png=PD.png(),nome=$('#nm').value.trim();if(!nome||!png)return alert('Informe seu nome e assine no quadro.');
  OCP=1;const b=document.querySelector('button[onclick="assinar()"]');if(b){b.classList.add('ld');b.disabled=true}
- try{await api('linkAssinar',{nome,png,dispositivo:navigator.userAgent.slice(0,120)});$('#m').innerHTML='<div class="card ok">Assinatura registrada com sucesso. Obrigado!</div>'}catch(e){alert(e.message)}finally{OCP=0;if(b&&b.isConnected){b.classList.remove('ld');b.disabled=false}}}
+ try{await api('linkAssinar',{nome,png,dispositivo:navigator.userAgent.slice(0,120)});try{D=await api('linkVer')}catch(_){}$('#m').innerHTML=`<div class="card ok">Assinatura registrada com sucesso. Obrigado!${botaoBaixar()}</div>`}catch(e){alert(e.message)}finally{OCP=0;if(b&&b.isConnected){b.classList.remove('ld');b.disabled=false}}}
 function pad(c){const x=c.getContext('2d');let d=0,e=1;x.lineWidth=3;x.lineCap='round';c.style.touchAction='none';
  const p=v=>{const r=c.getBoundingClientRect();return[(v.clientX-r.left)*c.width/r.width,(v.clientY-r.top)*c.height/r.height]};
  c.onpointerdown=v=>{d=1;e=0;c.setPointerCapture(v.pointerId);x.beginPath();x.moveTo(...p(v))};c.onpointermove=v=>{if(d){x.lineTo(...p(v));x.stroke()}};c.onpointerup=()=>d=0;

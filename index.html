@@ -131,7 +131,7 @@ async function atualizar(quieto){
   try{await sincronizar();for(const e in SC)LS['dc_'+e]=JSON.stringify((await api('listar',{entidade:e})).linhas);
       LS.dc_OS=JSON.stringify((await api('listar',{entidade:'OS',ano:S.ano})).linhas);try{const A=await api('anos');LS.dg_anos=JSON.stringify(A.anos);if(!A.anos.includes(S.ano))S.ano=A.atual}catch(_){}LS.dg_tec=JSON.stringify((await api('tecnicos')).linhas);LS.dc_Atendimentos=JSON.stringify((await api('listar',{entidade:'Atendimentos',ano:S.ano})).linhas);LS.dc_Avisos=JSON.stringify((await api('avisosListar')).linhas);LS.dc_Videos=JSON.stringify((await api('videosListar')).linhas);try{LS.dg_fer=JSON.stringify((await api('feriados')).mapa);if(ehGestao()){const P=await api('prevListar');LS.dc_Prev=JSON.stringify(P.linhas);LS.dg_ferx=P.extras||''}}catch(_){}
       // atualização automática (login, volta da internet, timer) nunca redesenha telas de preenchimento
-      const ae=document.activeElement;if(!(quieto&&(['nova','agenda','cad','adm','cal','aud'].includes(S.aba)||(ae&&ae.closest&&ae.closest('#main')&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)))))render()}
+      const ae=document.activeElement;if(!(quieto&&(['nova','agenda','cad','adm','cal','aud'].includes(S.aba)||(ae&&ae.closest&&ae.closest('#main')&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName))))&&!editando())render()}
   catch(e){if(/Sessão/.test(e.message))sair()}
   finally{SYNC--;pill()}
 }
@@ -148,15 +148,22 @@ async function sincronizar1(q){
 async function refrescarEnt(ent){ // depois de salvar, recarrega só o que mudou (rápido); o restante vem em segundo plano
   try{LS['dc_'+ent]=JSON.stringify((await api('listar',{entidade:ent})).linhas);if(ent==='Chamados'&&ehGestao()){const P=await api('prevListar');LS.dc_Prev=JSON.stringify(P.linhas)}}catch(_){}}
 async function gravar(ent,rec){
-  const tmp='LOCAL-'+Date.now(),aba0=S.aba;
+  const tmp='LOCAL-'+Date.now(),aba0=S.aba,t0=Date.now();
   try{ if(!navigator.onLine)throw 0; SYNC++;pill();
     try{await api('salvar',{entidade:ent,registro:rec}); toast('Salvo'); await refrescarEnt(ent)}finally{SYNC--;pill()}
-    if(S.aba===aba0||!['nova','agenda','adm','aud','cal'].includes(S.aba))render(); atualizar(1); }
+    if(!(LASTIN>t0||S.edit||S.aedit||S.vedit||S.uedit)&&(S.aba===aba0||!['nova','agenda','adm','aud','cal'].includes(S.aba)))render(); atualizar(1); }
   catch(e){ if(e&&e.api)return toast(e.message);
     const q=fila(); q.push({tmp,entidade:ent,registro:rec}); LS.dq=JSON.stringify(q);
     const c=cache(ent); if(!rec[SC[ent].k])rec[SC[ent].k]=tmp; const i=c.findIndex(x=>x[SC[ent].k]===rec[SC[ent].k]);
     i<0?c.push(rec):c[i]=rec; LS['dc_'+ent]=JSON.stringify(c); pill(); toast('Sem internet: salvo no aparelho'); render(); }
 }
+var LASTIN=0;addEventListener('input',()=>{LASTIN=Date.now()},true);addEventListener('change',()=>{LASTIN=Date.now()},true);
+function editando(){ // há registro aberto para edição ou campo alterado/focado numa tela de formulário? então nenhuma atualização automática pode redesenhar a tela
+  if(!['cad','adm','nova','agenda'].includes(S.aba))return false;
+  if(S.edit||S.aedit||S.vedit||S.uedit)return true;
+  const ae=document.activeElement;if(ae&&ae.closest&&ae.closest('#main')&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName))return true;
+  return [...document.querySelectorAll('#main input.fld,#main select.fld,#main textarea.fld')].some(i=>i.type==='checkbox'||i.type==='radio'?i.checked!==i.defaultChecked:i.tagName==='SELECT'?[...i.options].some(o=>o.selected!==o.defaultSelected):i.value!==i.defaultValue)}
+function renderAuto(){if(!editando())render()}
 var SYNC=0,BUSY=0,BUSYEV=null; // SYNC: sincronizações em andamento (pisca "Sincronizando"); BUSY: uma ação do usuário em andamento
 function pill(){const p=$('#pill'),n=fila().length,on=navigator.onLine,sy=on&&SYNC>0;p.className='pill'+(!on?' off':sy?' sync':'');p.textContent=(!on?'Offline':sy?'Sincronizando…':'Online')+(n?` · ${n} pendente(s)`:'')}
 
@@ -455,7 +462,7 @@ function adm(){
  return `<h2>Área Administrativa</h2>${ehAdm()?masterBanner():''}${podeUsuarios()?`<div class="card tw"><b>Usuários e técnicos (${S.users.length}/50)</b><table><tr><th>Nome</th><th>Login</th><th>Perfil</th><th>CREA/CONFEA</th><th>E-mail</th><th>Assinatura</th><th>Ativo</th><th>Último acesso</th></tr>${rows}</table><p class="soon" style="margin:8px 0 0">Clique em um usuário para ver as ações.</p>
  <div class="row"><button class="btn" onclick="S.uedit={};render()">+ Novo usuário</button></div></div>${S.uedit?formUser():''}`:''}
  ${admAvisos()}${admVideos()}${ehAdm()?masterCard():''}${admInterface()}${admLogo()}${admRelatorio()}`}
-async function carregarUsers(){try{S.users=podeUsuarios()?(await api('usuariosListar')).linhas:[];S.avs=(await api('avisosListar')).linhas;S.vds=(await api('videosListar')).linhas}catch(e){toast(e.message);S.users=S.users||[];S.avs=S.avs||[];S.vds=S.vds||[]}render()}
+async function carregarUsers(){try{S.users=podeUsuarios()?(await api('usuariosListar')).linhas:[];S.avs=(await api('avisosListar')).linhas;S.vds=(await api('videosListar')).linhas}catch(e){toast(e.message);S.users=S.users||[];S.avs=S.avs||[];S.vds=S.vds||[]}renderAuto()}
 function formUser(){const r=S.uedit;return `<div class="card" id="usf"><b>${r.ID_Usuario?'Editar usuário':'Novo usuário'}</b><br><br><div class="grid">${campo('Nome','text','Nome',r.Nome||'')}${r.ID_Usuario?'':campo('Login','text','Login (sem espaços)','')}${campo('CREA_CONFEA','text','CREA/CONFEA (opcional)',r.CREA_CONFEA||'')}${campo('Email','email','E-mail',r.Email||'')}
  <div><label>Perfil</label><select class="fld f" data-n="Perfil">${(ehAdm()?['Técnico','Gestor','Gerente','Administrador']:['Técnico','Gestor']).map(p=>`<option ${p===(r.Perfil||'Técnico')?'selected':''}>${p}</option>`).join('')}</select></div>
  ${r.ID_Usuario?`<div><label>Ativo</label><select class="fld f" data-n="Ativo">${['Sim','Não'].map(p=>`<option ${p===r.Ativo?'selected':''}>${p}</option>`).join('')}</select></div>`:''}</div>
@@ -583,7 +590,7 @@ function dashPessoal(){const me=S.user.ID_Usuario,O=LSj('dc_OS').filter(o=>o.ID_
  return `<div class="card"><div class="row" style="margin:0;align-items:center"><b style="flex:1">Meu desempenho</b>${perSel()}</div>
  <div class="kpis">${kpi('Minhas OS no período',c.P.length)}${kpi('Concluídas',conc.length)}${kpi('Em aberto agora',c.em)}${kpi('Chamados agendados para mim',ch.length)}${kpi('Minhas horas de atendimento',c.hs.toFixed(1).replace('.',','))}${kpi('Assinadas pelo cliente',c.P.filter(o=>o.Status==='Assinada pelo cliente').length)}</div>
  <p class="k">Minhas OS por mês (6 meses)</p>${colunas(meses6(O,'DataHora_Abertura'))}<p class="k">Minhas OS por tipo no período</p>${barras(grupo(c.P,o=>o.Tipo))}</div>`}
-async function carregarMaster(){try{S.mst=await api('masterStatus')}catch(e){toast(e.message);S.mst={configurado:true}}render()}
+async function carregarMaster(){try{S.mst=await api('masterStatus')}catch(e){toast(e.message);S.mst={configurado:true}}renderAuto()}
 function masterSetupUI(){
  if(S.mwords)return `<h2>Área Administrativa</h2><div class="card"><b>Anote a frase de recuperação (16 palavras)</b><p class="soon">Mostrada somente agora. Guarde em local seguro, de preferência no papel: é a única forma de recuperar a senha master.</p><p style="font:800 16px monospace;background:var(--ice);padding:12px;border-radius:8px;line-height:2">${S.mwords.map((w,i)=>`${i+1}.&nbsp;${w}`).join(' &nbsp; ')}</p><label style="display:block;margin:10px 0"><input type="checkbox" id="mok"> Anotei as 16 palavras em local seguro</label><button class="btn" onclick="masterFim()">Continuar</button></div>`;
  return `<h2>Área Administrativa</h2><div class="card"><b>Primeira ativação: senha master</b><p class="soon">A Administração passará a exigir uma senha master. Ela só poderá ser recuperada pela frase de 16 palavras mais um código enviado ao Gmail informado.</p>`+(S.msp?
@@ -651,7 +658,7 @@ async function logoGravar(){if(!S.logoNovo)return toast('Escolha uma imagem prim
 async function logoVolta(){if(!confirm('Voltar ao logo original?'))return;try{await api('logoRestaurar');S.logoNovo=null;await carregarTema(true);toast('Logo original restaurado');render()}catch(e){toast(e.message)}}
 const BLK={cliente:'Cliente e equipamento',motivo:'Motivo do chamado',descricao:'Descrição do atendimento',observacoes:'Observações',horarios:'Horário de Atendimento',itens:'Peças e serviços (tabela)',totais:'Mão de obra, total e condições',fotos:'Fotos do atendimento',extra:'Texto fixo (termos, avisos)'};
 const REL0=()=>({ordem:Object.keys(BLK),ativos:{cliente:1,motivo:1,descricao:1,observacoes:1,horarios:1,itens:1,totais:1,fotos:1,extra:0},rot:{motivo:'Motivo do chamado',descricao:'Descrição do atendimento',observacoes:'Observações',horarios:'Horário de Atendimento',itens:'Peças e serviços',fotos:'Fotos do atendimento'},cor:'#0E9444',fonte:11,logoAltura:105,extra:'',crea:true,marca:true,cantos:true,rodape:''});
-async function carregarRel(){S.relLoad=1;S.relErr=null;try{const j=await api('relatorioCarregar');S.rel=j.cfg}catch(e){S.relErr=e.message;toast(e.message)}S.relLoad=0;render()}
+async function carregarRel(){S.relLoad=1;S.relErr=null;try{const j=await api('relatorioCarregar');S.rel=j.cfg}catch(e){S.relErr=e.message;toast(e.message)}S.relLoad=0;renderAuto()}
 function admRelatorio(){
  if(!S.rel){if(S.relErr)return '<div class="card"><b>Relatório (PDF da OS)</b><p class="soon">Não foi possível carregar: '+esc(S.relErr)+'</p><button class="btn sec" onclick="carregarRel()">Tentar de novo</button></div>';if(!S.relLoad)carregarRel();return '<div class="card"><b>Relatório (PDF da OS)</b><p class="soon">Carregando…</p></div>'}
  const K=S.rel,n=K.ordem.length;
