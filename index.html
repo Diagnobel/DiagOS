@@ -339,7 +339,7 @@ function nova(){
   <p class="soon" style="margin:6px 0 0">O dia segue o do atendimento; se cair em sábado, domingo ou feriado, vai para o próximo dia útil. A OS entra no Calendário quando for finalizada.</p></div>
  <div class="card"><b>Peças e serviços</b><div id="its"></div><button class="btn sec" onclick="addIt()">+ Item</button>
  <div class="grid" style="margin-top:12px">${campo('Mao_de_Obra','number','Mão de obra (R$)')}${sel('Condicoes','Condições',par(['A combinar','À vista','Faturado 30 dias','Garantia','Contrato de manutenção']))}${sel('Status','Status ao salvar',par(['Concluída','Em atendimento','Aguardando peça','Aberta']))}</div><p><b id="tot">Total: R$ 0,00</b></p></div>
-${E?editInfo(E):` <div class="card"><b>Fotos do atendimento (máx. 6)</b><p class="soon">Entram só no PDF da OS; não ficam salvas à parte.</p><input type="file" id="fi" accept="image/*" multiple onchange="addFotos(this)"><div id="fts" class="row"></div></div>
+${E?editInfo(E):` <div class="card"><b>Fotos do atendimento (máx. 6)</b><p class="soon">Entram só no PDF da OS (3 por linha, em formato quadrado); não ficam salvas à parte.</p><div class="row"><button class="btn" type="button" onclick="abrirCamera()">📷 Tirar foto</button><button class="btn sec" type="button" onclick="$('#fi').click()">Anexar da galeria</button></div><input type="file" id="fi" accept="image/*" multiple style="display:none" onchange="addFotos(this)"><input type="file" id="fcam" accept="image/*" capture="environment" style="display:none" onchange="addFotos(this)"><div id="fts" class="row" style="margin-top:8px"></div></div>
  <div class="card" id="assc"><b>Assinaturas</b><p class="soon" id="intmsg" style="display:none;color:#B3261E">OS interna: não há assinatura do cliente. Ao concluir, ela segue para a aprovação de um Gestor, Gerente ou Administrador.</p><p class="soon">Técnico: ${S.user.Assinatura?S.user.Nome+' (assinatura do cadastro aplicada automaticamente)':'⚠ cadastre sua assinatura em Extrato Pessoal'}</p>
  <div id="cliass"><label>Cliente: nome de quem assina</label><input class="fld" data-n="Assinante" placeholder=" "><br><br>${CV.replace('ID','pc')}<div class="row"><button class="btn sec" onclick="PC.clear()">Limpar assinatura</button></div></div></div>`}
  <div class="row"><button class="btn big" onclick="salvarOS()">${E?'Salvar alterações':'Salvar OS'}</button><button class="btn big sec" onclick="S.pre=null;S.eos=null;S.aba='${E?'os':'home'}';render()">Cancelar</button></div></div>`}
@@ -358,10 +358,28 @@ async function salvarEdicao(f,o){
  o.itens=[...f.querySelectorAll('.it')].map(r=>{const[c,d,q,v,t]=[...r.querySelectorAll('[data-i]')].map(x=>x.value);return{ID_Catalogo:c,Descricao:d,Qtd:+q||0,Valor_Unit:+v||0,Tipo:t}}).filter(i=>i.Descricao);
  try{const j=await api('osEditar',{id:S.eos.os.ID_OS,dados:o});S.eos=null;S.aba='os';S.open=null;toast(j.aviso||(j.semMudanca?'Nada foi alterado':'OS atualizada. Links enviados antes deixam de valer.'));render();await atualizar()}catch(e){toast(e.message)}}
 function initNova(){FT=[];if(S.eos){prefillEdit()}else{PC=pad($('#pc'));if(S.pre)prefill();addAt();document.querySelector('[data-n=Status]').value='Concluída'}prevUI();marcar();document.querySelector('#osf').addEventListener('input',tot);document.querySelector('#osf').addEventListener('change',prevUI)}
-function addFotos(inp){[...inp.files].forEach(f=>{if(FT.length>=6)return toast('Máximo de 6 fotos');const im=new Image();
- im.onload=()=>{if(FT.length>=6)return;const k=Math.min(1,1000/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;
-  c.getContext('2d').drawImage(im,0,0,c.width,c.height);FT.push(c.toDataURL('image/jpeg',.6));URL.revokeObjectURL(im.src);fotosUI()};im.src=URL.createObjectURL(f)});inp.value=''}
-function fotosUI(){$('#fts').innerHTML=FT.map((d,i)=>`<div style="position:relative"><img src="${d}" style="height:80px;border-radius:8px;border:1px solid var(--line)"><button class="btn" style="position:absolute;top:-8px;right:-8px;padding:0 9px" onclick="FT.splice(${i},1);fotosUI()">×</button></div>`).join('')}
+const FOTO_MAX=6,FOTO_LADO=900;
+// Recorte 1:1 centralizado: o lado do quadrado é o MENOR lado da imagem real (câmera ou arquivo), então nunca passa das bordas dela.
+function quadrada(src,w,h){const l=Math.min(w,h),o=Math.min(l,FOTO_LADO),c=document.createElement('canvas');c.width=c.height=o;
+ c.getContext('2d').drawImage(src,(w-l)/2,(h-l)/2,l,l,0,0,o,o);return c.toDataURL('image/jpeg',.7)}
+function addFotos(inp){[...inp.files].forEach(f=>{if(FT.length>=FOTO_MAX)return toast('Máximo de '+FOTO_MAX+' fotos');const im=new Image();
+ im.onload=()=>{if(FT.length>=FOTO_MAX){URL.revokeObjectURL(im.src);return}FT.push(quadrada(im,im.naturalWidth,im.naturalHeight));URL.revokeObjectURL(im.src);fotosUI()};im.src=URL.createObjectURL(f)});inp.value=''}
+let CAM=null,CAMFACE='environment';
+async function abrirCamera(){
+ if(FT.length>=FOTO_MAX)return toast('Máximo de '+FOTO_MAX+' fotos');
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return $('#fcam').click(); // sem acesso direto à câmera: usa a câmera do aparelho
+ dlg(`<b>Foto do atendimento</b><div style="position:relative;width:100%;aspect-ratio:1/1;background:#000;border-radius:12px;overflow:hidden;margin:8px 0"><video id="cmv" autoplay playsinline muted style="width:100%;height:100%;object-fit:cover"></video><div style="position:absolute;inset:0;border:2px solid rgba(255,255,255,.85);border-radius:12px;pointer-events:none"></div></div><p class="soon" id="cmn" style="margin:0 0 8px">O quadro mostra exatamente o que vai para o relatório.</p><div class="row"><button class="btn" id="cmb" type="button" onclick="tirarFoto()">Capturar</button><button class="btn sec" type="button" onclick="trocarCamera()">Virar câmera</button><button class="btn sec" type="button" onclick="fecharCamera()">Concluir</button></div>`,1);
+ await ligarCamera()}
+async function ligarCamera(){
+ pararCamera();
+ try{CAM=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:CAMFACE},width:{ideal:1920},height:{ideal:1920}},audio:false});const v=$('#cmv');v.srcObject=CAM;await v.play().catch(()=>{})}
+ catch(e){$('#dlg').style.display='none';pararCamera();toast('Não foi possível usar a câmera direto aqui; abrindo a câmera do aparelho…');setTimeout(()=>$('#fcam').click(),400)}}
+function pararCamera(){if(CAM){CAM.getTracks().forEach(t=>t.stop());CAM=null}}
+function trocarCamera(){CAMFACE=CAMFACE==='environment'?'user':'environment';ligarCamera()}
+function fecharCamera(){pararCamera();$('#dlg').style.display='none';$('#dlg').innerHTML=''}
+function tirarFoto(){const v=$('#cmv');if(!v||!v.videoWidth)return toast('A câmera ainda está iniciando');if(FT.length>=FOTO_MAX)return toast('Máximo de '+FOTO_MAX+' fotos');
+ FT.push(quadrada(v,v.videoWidth,v.videoHeight));fotosUI();const n=$('#cmn');if(n)n.textContent=FT.length+' de '+FOTO_MAX+' fotos. Capture outra ou toque em Concluir.';if(FT.length>=FOTO_MAX)fecharCamera()}
+function fotosUI(){$('#fts').innerHTML=FT.map((d,i)=>`<div style="position:relative"><img src="${d}" style="width:80px;height:80px;object-fit:cover;border-radius:8px;border:1px solid var(--line)"><button class="btn" style="position:absolute;top:-8px;right:-8px;padding:0 9px" onclick="FT.splice(${i},1);fotosUI()">×</button></div>`).join('')}
 function selCli(id){const c=cache('Clientes').find(x=>x.ID_Cliente===id)||{},f=n=>document.querySelector(`[data-n=${n}]`);
  f('Contato').value=c.Contato_Padrao||'';f('Email_Cliente').value=c.Email||'';$('#seq').innerHTML='<option></option>'+rc(cache('Equipamentos'),'ID_Equipamento').filter(e=>e.ID_Cliente===id).map(e=>opt(e.ID_Equipamento,e.Instrumento+' · '+e.Serial)).join('');marcar()}
 function selEq(id){const e=cache('Equipamentos').find(x=>x.ID_Equipamento===id)||{};document.querySelector('[data-n=Setor]').value=e.Setor||'';marcar()}
