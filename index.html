@@ -386,20 +386,62 @@ const FOTO_MAX=6,FOTO_LADO=900;
 // Recorte 1:1 centralizado: o lado do quadrado é o MENOR lado da imagem real (câmera ou arquivo), então nunca passa das bordas dela.
 function quadrada(src,w,h){const l=Math.min(w,h),o=Math.min(l,FOTO_LADO),c=document.createElement('canvas');c.width=c.height=o;
  c.getContext('2d').drawImage(src,(w-l)/2,(h-l)/2,l,l,0,0,o,o);return c.toDataURL('image/jpeg',.7)}
-function addFotos(inp){[...inp.files].forEach(f=>{if(FT.length>=FOTO_MAX)return toast('Máximo de '+FOTO_MAX+' fotos');const im=new Image();
- im.onload=()=>{if(FT.length>=FOTO_MAX){URL.revokeObjectURL(im.src);return}FT.push(quadrada(im,im.naturalWidth,im.naturalHeight));URL.revokeObjectURL(im.src);fotosUI()};im.src=URL.createObjectURL(f)});inp.value=''}
-let CAM=null,CAMFACE='environment';
+// ---- Fotos da galeria: janela de recorte (arrastar, ampliar com dois dedos ou pelo controle) ----
+let CR=null,CRQ=[];
+function addFotos(inp){CRQ.push(...[...inp.files]);inp.value='';cropProx()}
+function cropProx(){if(CR||!CRQ.length)return;if(FT.length>=FOTO_MAX){CRQ=[];return toast('Máximo de '+FOTO_MAX+' fotos')}
+ const f=CRQ.shift(),im=new Image();im.onload=()=>{URL.revokeObjectURL(im.src);let s=im;const m=Math.max(im.naturalWidth,im.naturalHeight);
+  if(m>2400){const k=2400/m,c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);s=c}
+  cropAbrir(s,s.width||s.naturalWidth,s.height||s.naturalHeight)};im.onerror=()=>{toast('Não foi possível abrir esta imagem');cropProx()};im.src=URL.createObjectURL(f)}
+function cropAbrir(src,w,h){const V=Math.max(220,Math.min(innerWidth-72,380));CR={src,w,h,V,z:1,cx:w/2,cy:h/2,P:new Map(),d0:0,z0:1};
+ dlg(`<b>Recortar foto</b><p class="soon" style="margin:4px 0 8px">Arraste para escolher a área e amplie com dois dedos ou pelo controle. O quadrado é o que vai para o relatório.</p><canvas id="crc" width="${V}" height="${V}" style="width:${V}px;height:${V}px;display:block;margin:0 auto;border-radius:10px;touch-action:none;background:#000"></canvas><input type="range" id="crz" min="1" max="5" step="0.01" value="1" style="width:100%;margin:10px 0" oninput="cropZoom(+this.value)"><div class="row"><button class="btn" type="button" onclick="cropOk()">Usar recorte</button><button class="btn sec" type="button" onclick="cropCentro()">Centralizar automático</button><button class="btn sec" type="button" onclick="cropFim()">Descartar foto</button></div>`,1);
+ const c=$('#crc');c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);CR.P.set(e.pointerId,[e.clientX,e.clientY]);CR.d0=0};
+ c.onpointermove=e=>{if(!CR||!CR.P.has(e.pointerId))return;const o=CR.P.get(e.pointerId),n=[e.clientX,e.clientY],s=cropEsc();
+  if(CR.P.size===1){CR.cx-=(n[0]-o[0])/s;CR.cy-=(n[1]-o[1])/s;CR.P.set(e.pointerId,n)}
+  else{CR.P.set(e.pointerId,n);const [p,q]=[...CR.P.values()],d=Math.hypot(p[0]-q[0],p[1]-q[1]);if(!CR.d0){CR.d0=d;CR.z0=CR.z}else cropZoom(CR.z0*d/CR.d0)}
+  cropDesenha()};
+ c.onpointerup=c.onpointercancel=e=>{if(CR){CR.P.delete(e.pointerId);CR.d0=0}};
+ c.onwheel=e=>{e.preventDefault();cropZoom(CR.z*(e.deltaY<0?1.1:.9))};cropDesenha()}
+const cropEsc=()=>CR.V/Math.min(CR.w,CR.h)*CR.z; // pixels da tela por pixel da imagem; z=1 mostra o maior quadrado possível
+function cropZoom(z){if(!CR)return;CR.z=Math.max(1,Math.min(5,z));const r=$('#crz');if(r)r.value=CR.z;cropDesenha()}
+function cropArea(){const s=cropEsc(),l=CR.V/s;CR.cx=Math.max(l/2,Math.min(CR.w-l/2,CR.cx));CR.cy=Math.max(l/2,Math.min(CR.h-l/2,CR.cy));return[CR.cx-l/2,CR.cy-l/2,l]}
+function cropDesenha(){const c=$('#crc');if(!c||!CR)return;const[sx,sy,l]=cropArea(),g=c.getContext('2d');g.drawImage(CR.src,sx,sy,l,l,0,0,CR.V,CR.V);
+ g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=1;for(let i=1;i<3;i++){g.beginPath();g.moveTo(CR.V*i/3,0);g.lineTo(CR.V*i/3,CR.V);g.moveTo(0,CR.V*i/3);g.lineTo(CR.V,CR.V*i/3);g.stroke()}}
+function cropSaida(sx,sy,l){const o=Math.min(Math.round(l),FOTO_LADO),c=document.createElement('canvas');c.width=c.height=o;c.getContext('2d').drawImage(CR.src,sx,sy,l,l,0,0,o,o);return c.toDataURL('image/jpeg',.72)}
+function cropOk(){if(!CR)return;const[sx,sy,l]=cropArea();if(FT.length<FOTO_MAX)FT.push(cropSaida(sx,sy,l));fotosUI();cropFim()}
+function cropCentro(){if(!CR)return;const l=Math.min(CR.w,CR.h);if(FT.length<FOTO_MAX)FT.push(cropSaida((CR.w-l)/2,(CR.h-l)/2,l));fotosUI();cropFim()}
+function cropFim(){CR=null;$('#dlg').style.display='none';$('#dlg').innerHTML='';cropProx()}
+// ---- Câmera ao vivo: escolhe a lente principal traseira (evita a ultra-angular) ----
+let CAM=null,CAMFACE='environment',CAMS=[];
 async function abrirCamera(){
  if(FT.length>=FOTO_MAX)return toast('Máximo de '+FOTO_MAX+' fotos');
  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return $('#fcam').click(); // sem acesso direto à câmera: usa a câmera do aparelho
- dlg(`<b>Foto do atendimento</b><div style="position:relative;width:100%;aspect-ratio:1/1;background:#000;border-radius:12px;overflow:hidden;margin:8px 0"><video id="cmv" autoplay playsinline muted style="width:100%;height:100%;object-fit:cover"></video><div style="position:absolute;inset:0;border:2px solid rgba(255,255,255,.85);border-radius:12px;pointer-events:none"></div></div><p class="soon" id="cmn" style="margin:0 0 8px">O quadro mostra exatamente o que vai para o relatório.</p><div class="row"><button class="btn" id="cmb" type="button" onclick="tirarFoto()">Capturar</button><button class="btn sec" type="button" onclick="trocarCamera()">Virar câmera</button><button class="btn sec" type="button" onclick="fecharCamera()">Concluir</button></div>`,1);
+ dlg(`<b>Foto do atendimento</b><div style="position:relative;width:100%;aspect-ratio:1/1;background:#000;border-radius:12px;overflow:hidden;margin:8px 0"><video id="cmv" autoplay playsinline muted style="width:100%;height:100%;object-fit:cover"></video><div style="position:absolute;inset:0;border:2px solid rgba(255,255,255,.85);border-radius:12px;pointer-events:none"></div></div><p class="soon" id="cmn" style="margin:0 0 8px">O quadro mostra exatamente o que vai para o relatório.</p><div class="row"><button class="btn" id="cmb" type="button" onclick="tirarFoto()">Capturar</button><button class="btn sec" id="cml" type="button" onclick="trocarLente()" style="display:none">Trocar lente</button><button class="btn sec" type="button" onclick="trocarCamera()">Câmera frontal</button><button class="btn sec" type="button" onclick="fecharCamera()">Concluir</button></div>`,1);
  await ligarCamera()}
-async function ligarCamera(){
- pararCamera();
- try{CAM=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:CAMFACE},width:{ideal:1920},height:{ideal:1920}},audio:false});const v=$('#cmv');v.srcObject=CAM;await v.play().catch(()=>{})}
+// Lentes traseiras em ordem de preferência: a principal primeiro; ultra-angular, teleobjetiva, macro e profundidade por último.
+async function lentesTraseiras(){try{const d=(await navigator.mediaDevices.enumerateDevices()).filter(x=>x.kind==='videoinput'),
+  tras=d.filter(x=>/back|rear|traseira|environment/i.test(x.label)),ruim=/ultra|wide|0[.,]5|tele|macro|depth|profund/i,ord=x=>{const m=String(x.label).match(/camera2?\s*(\d+)/i);return m?+m[1]:99};
+  return tras.filter(x=>!ruim.test(x.label)).sort((a,b)=>ord(a)-ord(b)).concat(tras.filter(x=>ruim.test(x.label)))}catch(_){return[]}}
+async function ligarCamera(forcaId){
+ pararCamera();const B={width:{ideal:1920},height:{ideal:1920}},abrir=c=>navigator.mediaDevices.getUserMedia({video:c,audio:false});
+ try{
+  if(CAMFACE!=='environment'){CAM=await abrir({...B,facingMode:{ideal:CAMFACE}});CAMS=[]}
+  else{
+   const id=forcaId||LS.dg_camid||'';
+   CAM=await abrir(id?{...B,deviceId:{exact:id}}:{...B,facingMode:{ideal:'environment'}}).catch(()=>abrir({...B,facingMode:{ideal:'environment'}}));
+   CAMS=await lentesTraseiras(); // só preenche com nomes depois que a permissão foi dada
+   const atual=CAM.getVideoTracks()[0].getSettings().deviceId;
+   if(!id&&CAMS.length&&CAMS[0].deviceId!==atual){pararCamera();CAM=await abrir({...B,deviceId:{exact:CAMS[0].deviceId}}).catch(()=>abrir({...B,facingMode:{ideal:'environment'}}))}
+  }
+  const t=CAM.getVideoTracks()[0],cp=t.getCapabilities?t.getCapabilities():{};
+  if(cp.zoom&&cp.zoom.min<1)await t.applyConstraints({advanced:[{zoom:1}]}).catch(()=>{}); // lente lógica começando na ultra-angular: volta ao zoom 1x
+  const v=$('#cmv');v.srcObject=CAM;await v.play().catch(()=>{});
+  const l=$('#cml');if(l)l.style.display=CAMS.length>1&&CAMFACE==='environment'?'':'none'}
  catch(e){$('#dlg').style.display='none';pararCamera();toast('Não foi possível usar a câmera direto aqui; abrindo a câmera do aparelho…');setTimeout(()=>$('#fcam').click(),400)}}
 function pararCamera(){if(CAM){CAM.getTracks().forEach(t=>t.stop());CAM=null}}
-function trocarCamera(){CAMFACE=CAMFACE==='environment'?'user':'environment';ligarCamera()}
+async function trocarLente(){if(CAMS.length<2)return;const atual=CAM&&CAM.getVideoTracks()[0].getSettings().deviceId,i=CAMS.findIndex(x=>x.deviceId===atual),n=CAMS[(i+1)%CAMS.length];
+ try{LS.dg_camid=n.deviceId}catch(_){}await ligarCamera(n.deviceId);const m=$('#cmn');if(m)m.textContent='Lente '+(((i+1)%CAMS.length)+1)+' de '+CAMS.length+'. Fica salva para as próximas fotos.'}
+function trocarCamera(){CAMFACE=CAMFACE==='environment'?'user':'environment';const b=document.querySelector('#dlg button[onclick="trocarCamera()"]');if(b)b.textContent=CAMFACE==='user'?'Câmera traseira':'Câmera frontal';ligarCamera()}
 function fecharCamera(){pararCamera();$('#dlg').style.display='none';$('#dlg').innerHTML=''}
 function tirarFoto(){const v=$('#cmv');if(!v||!v.videoWidth)return toast('A câmera ainda está iniciando');if(FT.length>=FOTO_MAX)return toast('Máximo de '+FOTO_MAX+' fotos');
  FT.push(quadrada(v,v.videoWidth,v.videoHeight));fotosUI();const n=$('#cmn');if(n)n.textContent=FT.length+' de '+FOTO_MAX+' fotos. Capture outra ou toque em Concluir.';if(FT.length>=FOTO_MAX)fecharCamera()}
