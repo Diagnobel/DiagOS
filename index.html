@@ -207,23 +207,25 @@ function osAdmExcluir(id){dlg(`<b style="color:#B3261E">Excluir definitivamente 
 async function osAdmExcluir2(id){const m=$('#mx').value.trim(),c=$('#mcf').value.trim();if(m.length<5)return toast('Informe o motivo');if(c.toLowerCase()!==id.toLowerCase())return toast('Digite o número da OS para confirmar');try{await api('osExcluirDef',{id,motivo:m,confirma:c});$('#dlg').style.display='none';toast('OS excluída definitivamente');S.oadm=null;S.oaid='';render();atualizar(1)}catch(e){toast(e.message)}}
 
 // ---------- Auditoria (somente Gestor): busca em todas as planilhas anuais numa única chamada ----------
-function audEst(){return S.au||(S.au={cli:'',eq:'',serial:'',de:'',ate:'',res:null,sel:{},trunc:false,busy:false})}
+function audEst(){return S.au||(S.au={cli:'',eq:'',serial:'',de:'',ate:'',sit:'',res:null,sel:{},trunc:false,busy:false})}
 function aud(){
   if(!ehGestao())return '<h2>Auditoria</h2><div class="card soon">Acesso restrito à gestão.</div>';
   const A=audEst(),sers=cache('Equipamentos').filter(e=>(!A.cli||e.ID_Cliente===A.cli)&&(!A.eq||String(e.Instrumento||'').trim()===A.eq)&&e.Serial).sort((a,b)=>String(a.Serial).localeCompare(String(b.Serial),'pt-BR',{numeric:true})),eqs=[...new Set(cache('Equipamentos').filter(e=>!A.cli||e.ID_Cliente===A.cli).map(e=>String(e.Instrumento||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
-  const R=A.res,n=R?R.filter(o=>A.sel[o.ID_OS]).length:0,tot=R?R.length:0;
+  const R=A.res,exc=!!(R&&R.length&&R[0].excl),n=R?R.filter(o=>A.sel[o.ID_OS]).length:0,tot=R?R.filter(o=>!o.excl).length:0;
   return `<h2>Auditoria</h2><div class="card"><div class="grid">
    <div><label>Cliente</label><select class="fld" onchange="audSet('cli',this.value);S.au.eq='';S.au.serial='';render()"><option value=""></option>${rc(cache('Clientes'),'ID_Cliente').map(c=>`<option value="${c.ID_Cliente}"${c.ID_Cliente===A.cli?' selected':''}>${esc(c.Nome)}</option>`).join('')}</select></div>
    <div><label>Equipamento</label><select class="fld" onchange="audSet('eq',this.value);S.au.serial='';render()"><option value=""></option>${eqs.map(e=>`<option value="${esc(e)}"${e===A.eq?' selected':''}>${esc(e)}</option>`).join('')}</select></div>
    <div><label>Serial</label><input class="fld" list="dlSer" autocomplete="off" placeholder=" " value="${esc(A.serial)}" oninput="audSet('serial',this.value)"><datalist id="dlSer">${sers.map(e=>`<option value="${esc(e.Serial)}">${esc(e.Instrumento)} · ${esc(nomeC(e.ID_Cliente))}${e.Unidade?' · '+esc(e.Unidade):''}</option>`).join('')}</datalist></div>
    <div><label>Período: de</label><input class="fld" type="date" placeholder=" " value="${A.de}" onchange="audSet('de',this.value)"></div>
-   <div><label>até</label><input class="fld" type="date" placeholder=" " value="${A.ate}" onchange="audSet('ate',this.value)"></div></div>
+   <div><label>até</label><input class="fld" type="date" placeholder=" " value="${A.ate}" onchange="audSet('ate',this.value)"></div>
+   <div><label>Situação</label><select class="fld" onchange="audSet('sit',this.value);render()"><option value=""${A.sit?'':' selected'}>Todas</option><option value="anuladas"${A.sit==='anuladas'?' selected':''}>Anuladas / canceladas</option><option value="excluidas"${A.sit==='excluidas'?' selected':''}>Excluídas</option></select></div></div>
+   ${A.sit==='excluidas'?'<p class="soon">OS excluídas saem do banco; aqui aparece o registro da Auditoria. Nesta opção o período vale para a data da exclusão e não há PDF para exportar.</p>':''}
    <div class="row"><button class="btn" onclick="audBuscar()"${A.busy?' disabled':''}>${A.busy?'Buscando…':'Buscar'}</button><button class="btn sec" onclick="S.au=null;render()">Limpar</button></div></div>
   ${R?`<div class="card tw"><div class="row" style="align-items:center;margin:0 0 10px">
    <label class="seltg"><input type="checkbox" id="audAll" ${n===tot&&tot?'checked':''} onchange="audTodos(this.checked)"> Seleção</label>
    <span class="soon">${n} de ${tot} selecionada${n===1?'':'s'}</span>
    <button class="btn sec" onclick="audExportar()"${n?'':' disabled'}>Exportar</button><button class="btn" onclick="audBaixar()"${n?'':' disabled'}>Download Seleção</button></div>
-   <table><tr><th></th><th>OS</th><th>Abertura</th><th>Cliente</th><th>Equipamento</th><th>Serial</th><th>Status</th></tr>${R.map(o=>`<tr><td><span class="bol${A.sel[o.ID_OS]?' on':''}" onclick="audTg('${o.ID_OS}')"></span></td><td>${o.ID_OS}</td><td>${fd(o.DataHora_Abertura)}</td><td>${esc(o.Cliente)}</td><td>${esc(o.Equipamento)}</td><td>${esc(o.Serial)}</td><td>${esc(o.Status)}</td></tr>`).join('')||'<tr><td colspan="7" class="soon">Nenhuma OS encontrada com esses filtros.</td></tr>'}</table>
+   <table><tr><th></th><th>OS</th><th>${exc?'Excluída em':'Abertura'}</th><th>Cliente</th><th>Equipamento</th><th>${exc?'Por':'Serial'}</th><th>Status</th></tr>${R.map(o=>o.excl?`<tr title="${esc(o.Detalhe)}"><td></td><td>${o.ID_OS}</td><td>${fdt(o.Excluida_Em)}</td><td>${esc(o.Cliente)}</td><td>${esc(o.Equipamento)}</td><td>${esc(o.Excluida_Por)}</td><td><b style="color:#B3261E">Excluída</b></td></tr>`:`<tr><td><span class="bol${A.sel[o.ID_OS]?' on':''}" onclick="audTg('${o.ID_OS}')"></span></td><td>${o.ID_OS}</td><td>${fd(o.DataHora_Abertura)}</td><td>${esc(o.Cliente)}</td><td>${esc(o.Equipamento)}</td><td>${esc(o.Serial)}</td><td>${esc(o.Status)}</td></tr>`).join('')||'<tr><td colspan="7" class="soon">Nenhuma OS encontrada com esses filtros.</td></tr>'}</table>
    ${A.trunc?'<p class="soon">Mostrando as 1.000 mais recentes; refine o filtro para ver as demais.</p>':''}</div>`:''}`}
 function audSet(k,v){audEst()[k]=v}
 function audTg(id){const A=audEst();A.sel[id]=!A.sel[id];render();}
@@ -232,8 +234,8 @@ async function audBuscar(){
   if(!navigator.onLine)return toast('A Auditoria exige internet');
   const A=audEst();if(A.de&&A.ate&&A.de>A.ate)return toast('A data inicial é maior que a final');
   A.busy=true;render();
-  try{const j=await api('auditoriaBuscar',{cliente:A.cli,equipamento:A.eq,serial:A.serial,de:A.de,ate:A.ate});
-    A.res=j.linhas;A.trunc=!!j.truncado;A.sel={};j.linhas.forEach(o=>A.sel[o.ID_OS]=true)}catch(e){toast(e.message)}
+  try{const j=await api('auditoriaBuscar',{cliente:A.cli,equipamento:A.eq,serial:A.serial,de:A.de,ate:A.ate,situacao:A.sit});
+    A.res=j.linhas;A.trunc=!!j.truncado;A.sel={};j.linhas.forEach(o=>{if(!o.excl)A.sel[o.ID_OS]=true})}catch(e){toast(e.message)}
   A.busy=false;render()}
 const audIds=()=>{const A=audEst();return A.res.filter(o=>A.sel[o.ID_OS]).map(o=>o.ID_OS)};
 function baixarB64(b64,nome,tipo){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([Uint8Array.from(atob(b64),c=>c.charCodeAt(0))],{type:tipo}));a.download=nome;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
