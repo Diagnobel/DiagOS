@@ -10,6 +10,7 @@ h2{color:var(--gd);margin:6px 0 4px}.card{border:1px solid var(--line);border-ra
 .k{font-size:12px;font-weight:800;color:var(--gray)}.v{margin:0 0 10px}table{width:100%;border-collapse:collapse;font-size:14px}th{background:var(--gd);color:#fff;text-align:left;padding:6px}td{padding:6px;border-bottom:1px solid var(--line)}
 .fld{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--empty);font:inherit}.fld.f{background:var(--ice);border-color:#B9DFCB}
 .btn{border:0;border-radius:8px;padding:12px 18px;font:800 15px Nunito;cursor:pointer;background:var(--g);color:#fff}.btn.sec{background:#fff;color:var(--gd);border:2px solid var(--g)}
+.btn.ld{pointer-events:none;cursor:wait;background:linear-gradient(90deg,var(--gd),var(--g),#9BE3BC,var(--g),var(--gd));background-size:200px 100%;background-repeat:repeat-x;animation:flow 1s linear infinite}@keyframes flow{from{background-position:0 0}to{background-position:200px 0}}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}.ok{background:var(--ice);color:var(--gd);font-weight:800}
 </style></head><body><header><img src="logo.jpg" alt=""></header><main id="m"><p>Carregando…</p></main>
 <script>
@@ -33,8 +34,10 @@ function draw(){const o=D.os;
  <div class="row"><button class="btn sec" onclick="PD.clear()">Limpar</button><button class="btn" onclick="assinar()">Assinar e confirmar</button></div></div>`);
  if(!D.assinado)PD=pad($('#pc'))}
 function verPdf(){open(URL.createObjectURL(new Blob([Uint8Array.from(atob(D.pdf),c=>c.charCodeAt(0))],{type:'application/pdf'})))}
-async function assinar(){const png=PD.png(),nome=$('#nm').value.trim();if(!nome||!png)return alert('Informe seu nome e assine no quadro.');
- try{await api('linkAssinar',{nome,png,dispositivo:navigator.userAgent.slice(0,120)});$('#m').innerHTML='<div class="card ok">Assinatura registrada com sucesso. Obrigado!</div>'}catch(e){alert(e.message)}}
+let OCP=0;
+async function assinar(){if(OCP)return;const png=PD.png(),nome=$('#nm').value.trim();if(!nome||!png)return alert('Informe seu nome e assine no quadro.');
+ OCP=1;const b=document.querySelector('button[onclick="assinar()"]');if(b){b.classList.add('ld');b.disabled=true}
+ try{await api('linkAssinar',{nome,png,dispositivo:navigator.userAgent.slice(0,120)});$('#m').innerHTML='<div class="card ok">Assinatura registrada com sucesso. Obrigado!</div>'}catch(e){alert(e.message)}finally{OCP=0;if(b&&b.isConnected){b.classList.remove('ld');b.disabled=false}}}
 function pad(c){const x=c.getContext('2d');let d=0,e=1;x.lineWidth=3;x.lineCap='round';c.style.touchAction='none';
  const p=v=>{const r=c.getBoundingClientRect();return[(v.clientX-r.left)*c.width/r.width,(v.clientY-r.top)*c.height/r.height]};
  c.onpointerdown=v=>{d=1;e=0;c.setPointerCapture(v.pointerId);x.beginPath();x.moveTo(...p(v))};c.onpointermove=v=>{if(d){x.lineTo(...p(v));x.stroke()}};c.onpointerup=()=>d=0;

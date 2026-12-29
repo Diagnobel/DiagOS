@@ -25,6 +25,10 @@ label{display:block;font-size:12px;font-weight:800;color:var(--gray);margin-bott
 .fld{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--empty);font:inherit;color:var(--txt)}
 .fld.f{background:var(--ice);border-color:#B9DFCB}.fld:focus{outline:2px solid var(--g)}
 .btn{border:0;border-radius:8px;padding:10px 18px;font:800 14px Nunito;cursor:pointer;background:var(--g);color:#fff}
+.btn.ld{pointer-events:none;cursor:wait;color:#fff!important;border-color:transparent!important;background:linear-gradient(90deg,var(--gd),var(--g),#9BE3BC,var(--g),var(--gd))!important;background-size:200px 100%!important;background-repeat:repeat-x!important;animation:flow 1s linear infinite}
+@keyframes flow{from{background-position:0 0}to{background-position:200px 0}}
+#pill.sync{background:var(--g);color:#fff;animation:pulso 1s ease-in-out infinite}
+@keyframes pulso{0%,100%{opacity:1}50%{opacity:.35}}
 .btn:hover{background:var(--gd)}.btn.sec{background:var(--bg);color:var(--gd);border:2px solid var(--g)}.btn.big{padding:16px 22px;font-size:16px}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
 table{width:100%;border-collapse:collapse;font-size:14px}th{background:var(--gd);color:#fff;text-align:left;padding:8px}
@@ -123,28 +127,38 @@ function sair(){['dg_tok','dg_user'].forEach(k=>LS.removeItem(k));Object.keys(LS
 
 async function atualizar(quieto){
   if(!navigator.onLine)return;
+  SYNC++;pill();
   try{await sincronizar();for(const e in SC)LS['dc_'+e]=JSON.stringify((await api('listar',{entidade:e})).linhas);
       LS.dc_OS=JSON.stringify((await api('listar',{entidade:'OS',ano:S.ano})).linhas);try{const A=await api('anos');LS.dg_anos=JSON.stringify(A.anos);if(!A.anos.includes(S.ano))S.ano=A.atual}catch(_){}LS.dg_tec=JSON.stringify((await api('tecnicos')).linhas);LS.dc_Atendimentos=JSON.stringify((await api('listar',{entidade:'Atendimentos',ano:S.ano})).linhas);LS.dc_Avisos=JSON.stringify((await api('avisosListar')).linhas);LS.dc_Videos=JSON.stringify((await api('videosListar')).linhas);try{LS.dg_fer=JSON.stringify((await api('feriados')).mapa);if(ehGestao()){const P=await api('prevListar');LS.dc_Prev=JSON.stringify(P.linhas);LS.dg_ferx=P.extras||''}}catch(_){}
       // atualização automática (login, volta da internet, timer) nunca redesenha telas de preenchimento
       const ae=document.activeElement;if(!(quieto&&(['nova','agenda','cad','adm','cal','aud'].includes(S.aba)||(ae&&ae.closest&&ae.closest('#main')&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)))))render()}
   catch(e){if(/Sessão/.test(e.message))sair()}
+  finally{SYNC--;pill()}
 }
 let LG='';
 async function logoB64(){if(LG)return LG;try{const b=await(await fetch('logo.jpg')).blob();LG=await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)})}catch(_){}return LG}
 async function sincronizar(){
   const q=fila(); if(!q.length)return;
+  SYNC++;pill();try{await sincronizar1(q)}finally{SYNC--;pill()}
+}
+async function sincronizar1(q){
   const L=await logoB64(),ops=q.map(o=>o.entidade==='OS'?{...o,registro:{...o.registro,logo:L}}:o);const j=await api('sincronizar',{ops}); const falhas=q.filter(o=>!j.resultados.find(r=>r.tmp===o.tmp&&r.ok));
   LS.dq=JSON.stringify(falhas); pill(); {const er=j.resultados.find(r=>!r.ok);toast(er?er.erro:'Sincronizado')}
 }
+async function refrescarEnt(ent){ // depois de salvar, recarrega só o que mudou (rápido); o restante vem em segundo plano
+  try{LS['dc_'+ent]=JSON.stringify((await api('listar',{entidade:ent})).linhas);if(ent==='Chamados'&&ehGestao()){const P=await api('prevListar');LS.dc_Prev=JSON.stringify(P.linhas)}}catch(_){}}
 async function gravar(ent,rec){
-  const tmp='LOCAL-'+Date.now();
-  try{ if(!navigator.onLine)throw 0; await api('salvar',{entidade:ent,registro:rec}); toast('Salvo'); await atualizar(); }
+  const tmp='LOCAL-'+Date.now(),aba0=S.aba;
+  try{ if(!navigator.onLine)throw 0; SYNC++;pill();
+    try{await api('salvar',{entidade:ent,registro:rec}); toast('Salvo'); await refrescarEnt(ent)}finally{SYNC--;pill()}
+    if(S.aba===aba0||!['nova','agenda','adm','aud','cal'].includes(S.aba))render(); atualizar(1); }
   catch(e){ if(e&&e.api)return toast(e.message);
     const q=fila(); q.push({tmp,entidade:ent,registro:rec}); LS.dq=JSON.stringify(q);
     const c=cache(ent); if(!rec[SC[ent].k])rec[SC[ent].k]=tmp; const i=c.findIndex(x=>x[SC[ent].k]===rec[SC[ent].k]);
     i<0?c.push(rec):c[i]=rec; LS['dc_'+ent]=JSON.stringify(c); pill(); toast('Sem internet: salvo no aparelho'); render(); }
 }
-function pill(){const p=$('#pill'),n=fila().length,on=navigator.onLine;p.className='pill'+(on?'':' off');p.textContent=(on?'Online':'Offline')+(n?` · ${n} pendente(s)`:'')}
+var SYNC=0,BUSY=0,BUSYEV=null; // SYNC: sincronizações em andamento (pisca "Sincronizando"); BUSY: uma ação do usuário em andamento
+function pill(){const p=$('#pill'),n=fila().length,on=navigator.onLine,sy=on&&SYNC>0;p.className='pill'+(!on?' off':sy?' sync':'');p.textContent=(!on?'Offline':sy?'Sincronizando…':'Online')+(n?` · ${n} pendente(s)`:'')}
 
 function iniciar(){$('#login').classList.add('hide');$('#app').classList.remove('hide');{const c=PF()==='Técnico'?'tec':PF()==='Gerente'?'ger':PF()==='Administrador'?'root':'adm';$('#quem').textContent=String(S.user.Nome||'').trim().split(/\s+/)[0]+' ▾';$('#quem').className='who '+c;$('#um').className=c}
   $('#nav').innerHTML=ABAS.filter(([k])=>!['aud','adm','cal'].includes(k)||ehGestao()).map(([k,n])=>`<button data-k="${k}" onclick="S.aba='${k}';S.users=null;S.edit=null;S.eos=null;S.uedit=null;S.aedit=null;S.vedit=null;S.open=null;S.mst=null;S.msp=null;render()">${n}</button>`).join('');pill();render();if(S.user.Trocar_Senha==='Sim')trocarSenhaUI(true);else atualizar(1)}
@@ -170,9 +184,9 @@ function osTab(L){const G=ehGestao(),me=S.user.ID_Usuario,T=L.length;L=[...L].so
   +(blq?`<span class="pill">🔒 ${st==='Faturada'?'OS faturada':st==='Aprovada (interna)'?'Aprovada internamente':'Assinada pelo cliente'}: bloqueada</span>`:canc?'<span class="pill off">OS cancelada</span>':(podeEd?`<button class="btn sec" onclick="editarOS('${id}')">Editar OS</button>`:'')+(podeReab?`<button class="btn sec" onclick="reabrirOS('${id}')">Reabrir OS</button>`:'')+(podeCanc?`<button class="btn sec" onclick="excluirOS('${id}')">Excluir OS</button>`:''));
  return `<tr class="cl${op?' on':''}" data-id="${id}" onclick="tg(this)"><td>${id}${int?' <span class="pill" style="background:#FADBD8;color:#B3261E">INTERNO</span>':''}</td><td>${fd(o.DataHora_Abertura)}</td><td>${fd(o.DataHora_Fechamento)}</td><td>${esc(o['Equipamento (auto)'])}</td><td>${esc(o['Serial (auto)'])}</td><td>${esc(o['Cliente (auto)'])}</td><td>${esc(st)}</td></tr>
  <tr class="acts${op?'':' hide'}"><td colspan="7"><div class="row" style="margin:0;align-items:center">${acoes}</div></td></tr>`}).join('')||'<tr><td colspan="7" class="soon">Nenhuma OS ainda.</td></tr>')+'</table>'+(L.length?'<p class="soon" style="margin:8px 0 0">Clique em uma OS para ver as ações.'+(T>30?` Mostrando as 30 últimas de ${T} OS${G?'; use o menu Auditoria para pesquisar as demais':''}.`:'')+'</p>':'')+'</div>'}
-async function aprovarOS(id){if(!confirm('Aprovar esta OS interna? A sua assinatura cadastrada será aplicada e a OS ficará bloqueada para alterações.'))return;try{const j=await api('osAprovar',{id});toast(j.aviso||'OS aprovada');S.open=null;atualizar()}catch(e){toast(e.message)}}
+async function aprovarOS(id){if(!confirm('Aprovar esta OS interna? A sua assinatura cadastrada será aplicada e a OS ficará bloqueada para alterações.'))return;try{const j=await api('osAprovar',{id});toast(j.aviso||'OS aprovada');S.open=null;render();await atualizar()}catch(e){toast(e.message)}}
 function devolverOS(id){dlg(`<b>Devolver OS ${id.split('-').slice(1).join('-')}</b><p class="soon">A OS volta para "Em atendimento" e o técnico poderá corrigi-la. O motivo fica registrado no PDF.</p><label>Motivo (obrigatório)</label><textarea class="fld" id="mx" rows="3" placeholder=" "></textarea><div class="row"><button class="btn" onclick="devolverOS2('${id}')">Devolver</button></div>`)}
-async function devolverOS2(id){const m=$('#mx').value.trim();if(m.length<5)return toast('Informe o motivo');try{await api('osDevolver',{id,motivo:m});$('#dlg').style.display='none';toast('OS devolvida ao técnico');S.open=null;atualizar()}catch(e){toast(e.message)}}
+async function devolverOS2(id){const m=$('#mx').value.trim();if(m.length<5)return toast('Informe o motivo');try{await api('osDevolver',{id,motivo:m});$('#dlg').style.display='none';toast('OS devolvida ao técnico');S.open=null;render();await atualizar()}catch(e){toast(e.message)}}
 // ---------- Auditoria (somente Gestor): busca em todas as planilhas anuais numa única chamada ----------
 function audEst(){return S.au||(S.au={cli:'',eq:'',serial:'',de:'',ate:'',res:null,sel:{},trunc:false,busy:false})}
 function aud(){
@@ -216,9 +230,9 @@ async function audBaixar(){
     toast(sem?`Concluído. ${sem} OS sem PDF disponível.`:'Download concluído')}catch(e){toast(e.message)}}
 const dataBR=s=>{const m=String(s||'').match(/^(\d{4})-(\d{2})-(\d{2})/);return m?m[3]+'/'+m[2]+'/'+m[1]:String(s||'')};
 async function editarOS(id){if(!navigator.onLine)return toast('Editar OS requer internet');try{const j=await api('osDados',{id});if(j.bloqueio)return toast(j.bloqueio);S.eos=j;S.pre=null;S.aba='nova';render()}catch(e){toast(e.message)}}
-async function reabrirOS(id){if(!confirm('Reabrir esta OS? Ela volta para "Em atendimento", o fechamento é apagado e links enviados ao cliente deixam de valer.'))return;try{await api('osReabrir',{id});toast('OS reaberta');S.open=null;atualizar()}catch(e){toast(e.message)}}
+async function reabrirOS(id){if(!confirm('Reabrir esta OS? Ela volta para "Em atendimento", o fechamento é apagado e links enviados ao cliente deixam de valer.'))return;try{await api('osReabrir',{id});toast('OS reaberta');S.open=null;render();await atualizar()}catch(e){toast(e.message)}}
 function excluirOS(id){dlg(`<b>Excluir OS ${id.split('-').slice(1).join('-')}</b><p class="soon">A OS será marcada como <b>Cancelada</b> e continuará no histórico, com o motivo registrado; o número não é reaproveitado. Links já enviados ao cliente deixam de valer.</p><label>Motivo (obrigatório)</label><textarea class="fld" id="mx" rows="3" placeholder=" "></textarea><div class="row"><button class="btn" onclick="excluirOS2('${id}')">Excluir OS</button></div>`)}
-async function excluirOS2(id){const m=$('#mx').value.trim();if(m.length<5)return toast('Informe o motivo');try{await api('osExcluir',{id,motivo:m});$('#dlg').style.display='none';toast('OS cancelada');S.open=null;atualizar()}catch(e){toast(e.message)}}
+async function excluirOS2(id){const m=$('#mx').value.trim();if(m.length<5)return toast('Informe o motivo');try{await api('osExcluir',{id,motivo:m});$('#dlg').style.display='none';toast('OS cancelada');S.open=null;render();await atualizar()}catch(e){toast(e.message)}}
 function os(){return '<h2>Ordens de Serviço</h2>'+osTab(cache('OS'))}
 async function verPdf(id){try{const j=await api('osPdf',{id});open(URL.createObjectURL(new Blob([Uint8Array.from(atob(j.pdf),c=>c.charCodeAt(0))],{type:'application/pdf'})))}catch(e){toast(e.message)}}
 let PC,PU,FT=[];
@@ -260,7 +274,7 @@ function verMotivo(id){const c=chById(id)||{};dlg(`<b>Motivo do chamado</b><p cl
 const chById=id=>cache('Chamados').find(c=>c.ID_Chamado===id);
 function iniciarOS(id){S.pre=chById(id);S.eos=null;S.aba='nova';render()}
 function editarCh(id){S.edit=chById(id);S.aba='agenda';render()}
-function cancelarCh(id){if(confirm('Cancelar este chamado?'))gravar('Chamados',{...chById(id),Status:'Cancelado'})}
+function cancelarCh(id){if(confirm('Cancelar este chamado?'))return gravar('Chamados',{...chById(id),Status:'Cancelado'})}
 function agenda(){
  const r=S.edit||{},emp=JSON.parse(LS.dg_emp||'[]').map(e=>[e.ID_Empresa,e.Nome+' – '+e.CNPJ]),tec=rc(JSON.parse(LS.dg_tec||'[]'),'ID_Usuario').filter(t=>t.Perfil!=='Administrador').map(t=>[t.ID_Usuario,t.Nome]);
  const dv=r.DataHora_Agendada?new Date(new Date(r.DataHora_Agendada)-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,16):'';
@@ -278,7 +292,7 @@ function selCliAg(id){$('#seq').innerHTML='<option></option>'+rc(cache('Equipame
 function salvarCh(){const rec={...(S.edit||{})};document.querySelectorAll('#agf [data-n]').forEach(i=>rec[i.dataset.n]=i.value);
  for(const k of ['ID_Empresa','ID_Cliente','DataHora_Agendada'])if(!rec[k])return toast('Preencha: '+k.replace(/_/g,' '));
  if(rec.Preventiva==='Sim'){if(!rec.ID_Equipamento)return toast('Preventiva: selecione o equipamento');if(!rec.Motivo)rec.Motivo='Manutenção preventiva'}
- rec.Status=S.edit&&S.edit.ID_Chamado?'Reagendado':'Agendado';S.edit=null;S.aba='home';gravar('Chamados',rec);render()}
+ rec.Status=S.edit&&S.edit.ID_Chamado?'Reagendado':'Agendado';S.edit=null;S.aba='home';const p=gravar('Chamados',rec);render();return p}
 function prefill(){const c=S.pre,f=n=>document.querySelector(`#osf [data-n=${n}]`);
  f('ID_Empresa').value=c.ID_Empresa||'';f('ID_Cliente').value=c.ID_Cliente||'';selCli(c.ID_Cliente);f('ID_Equipamento').value=c.ID_Equipamento||'';selEq(c.ID_Equipamento);f('Motivo_Chamado').value=c.Motivo||'';if(c.ID_Prev)f('Tipo').value='Preventiva';marcar()}
 const rc=(L,k)=>[...L].sort((a,b)=>String(b[k]).localeCompare(String(a[k]),undefined,{numeric:true})); // mais recente primeiro
@@ -321,7 +335,7 @@ async function salvarEdicao(f,o){
  if(S.eos.fotos===null&&!confirm('Esta OS é anterior ao recurso de edição: as fotos do PDF atual não podem ser reaproveitadas e não constarão no PDF refeito. Continuar?'))return;
  o.atend=[...f.querySelectorAll('.at')].map(r=>{const i=r.querySelectorAll('input');return{Data:i[0].value,Inicio:i[1].value,Termino:i[2].value}}).filter(a=>a.Data&&a.Inicio);
  o.itens=[...f.querySelectorAll('.it')].map(r=>{const[c,d,q,v,t]=[...r.querySelectorAll('[data-i]')].map(x=>x.value);return{ID_Catalogo:c,Descricao:d,Qtd:+q||0,Valor_Unit:+v||0,Tipo:t}}).filter(i=>i.Descricao);
- try{const j=await api('osEditar',{id:S.eos.os.ID_OS,dados:o});S.eos=null;S.aba='os';S.open=null;toast(j.aviso||(j.semMudanca?'Nada foi alterado':'OS atualizada. Links enviados antes deixam de valer.'));atualizar()}catch(e){toast(e.message)}}
+ try{const j=await api('osEditar',{id:S.eos.os.ID_OS,dados:o});S.eos=null;S.aba='os';S.open=null;toast(j.aviso||(j.semMudanca?'Nada foi alterado':'OS atualizada. Links enviados antes deixam de valer.'));render();await atualizar()}catch(e){toast(e.message)}}
 function initNova(){FT=[];if(S.eos){prefillEdit()}else{PC=pad($('#pc'));if(S.pre)prefill();addAt();document.querySelector('[data-n=Status]').value='Concluída'}prevUI();marcar();document.querySelector('#osf').addEventListener('input',tot);document.querySelector('#osf').addEventListener('change',prevUI)}
 function addFotos(inp){[...inp.files].forEach(f=>{if(FT.length>=6)return toast('Máximo de 6 fotos');const im=new Image();
  im.onload=()=>{if(FT.length>=6)return;const k=Math.min(1,1000/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;
@@ -347,10 +361,10 @@ async function salvarOS(){
  if(!S.user.Assinatura)return toast('Cadastre sua assinatura em Extrato Pessoal');
  if(!await checarPrev(o,''))return;
  o.assCliente=o.Interno?'':PC.png();if(o.assCliente&&!o.Assinante)return toast('Informe o nome de quem assina');
- o.ID_Chamado=S.pre?S.pre.ID_Chamado:'';o.fotos=FT.slice();o.logoUrl=new URL('logo.jpg',location.href).href;o.abertura=S.ab;o.dispositivo=navigator.userAgent.slice(0,120);o.tmp='LOCAL-'+Date.now();
+ o.ID_Chamado=S.pre?S.pre.ID_Chamado:'';o.fotos=FT.slice();o.logoUrl=new URL('logo.jpg',location.href).href;o.abertura=S.ab;o.dispositivo=navigator.userAgent.slice(0,120);o.tmp='LOCAL-'+Date.now();o.fid=S.fid=S.fid||(Date.now().toString(36)+Math.random().toString(36).slice(2,10));
  o.atend=[...f.querySelectorAll('.at')].map(r=>{const i=r.querySelectorAll('input');return{Data:i[0].value,Inicio:i[1].value,Termino:i[2].value}}).filter(a=>a.Data&&a.Inicio);
  o.itens=[...f.querySelectorAll('.it')].map(r=>{const[c,d,q,v,t]=[...r.querySelectorAll('[data-i]')].map(x=>x.value);return{ID_Catalogo:c,Descricao:d,Qtd:+q||0,Valor_Unit:+v||0,Tipo:t}}).filter(i=>i.Descricao);
- const q=fila();q.push({tmp:o.tmp,entidade:'OS',registro:o});try{LS.dq=JSON.stringify(q)}catch(_){return toast('Memória do aparelho cheia: sincronize as OS pendentes antes de criar outra')}pill();S.pre=null;S.aba='os';render();
+ const q=fila();q.push({tmp:o.tmp,entidade:'OS',registro:o});try{LS.dq=JSON.stringify(q)}catch(_){return toast('Memória do aparelho cheia: sincronize as OS pendentes antes de criar outra')}pill();S.pre=null;S.fid=null;S.aba='os';render();
  navigator.onLine?sincronizar().then(atualizar).catch(e=>toast(e.message)):toast('Sem internet: OS salva no aparelho');
 }
 // ---------- Preventivas e Calendário ----------
@@ -504,7 +518,7 @@ function salvarForm(){
   const ob=SC[S.sub].f[0][0]; if(!rec[ob])return toast('Preencha: '+ob);
   if(S.sub==='Clientes'){const d=(rec.CNPJ_CPF||'').replace(/\D/g,''),t=docTp();if(d){if(d.length!==11&&d.length!==14)return toast('CNPJ tem 14 dígitos e CPF tem 11');const real=d.length===11?'CPF':'CNPJ';if(t&&t!==real)return toast('O número tem '+d.length+' dígitos, mas o tipo marcado é '+t);rec.Doc_Tipo=real}else rec.Doc_Tipo=''}
   if(S.sub==='Equipamentos')checarNomeEq(rec,S.edit||{});
-  S.edit=null;gravar(S.sub,rec)}
+  S.edit=null;return gravar(S.sub,rec)}
 function marcar(){document.querySelectorAll('.fld').forEach(i=>i.classList.toggle('f',i.value!==''))}
 document.addEventListener('input',e=>e.target.classList.contains('fld')&&e.target.classList.toggle('f',e.target.value!==''));
 document.addEventListener('change',e=>e.target.classList.contains('fld')&&e.target.classList.toggle('f',e.target.value!==''));
@@ -669,6 +683,18 @@ async function instalar(){if(PI){PI.prompt();await PI.userChoice;PI=null;$('#ins
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 
 if(!S.api)$('#urlbox').classList.remove('hide');
+// ---------- Protocolo anti-duplo-clique: uma ação por vez; o botão fica inativo, com animação, até a tela atualizar ----------
+const ACOES=['entrar','salvarOS','salvarCh','salvarForm','cancelarCh','aprovarOS','devolverOS2','excluirOS2','reabrirOS','enviar','verPdf','uSalvar','uReset','uDel','aEnviar','vEnviar','aDel','vDel','temaSalvar','relSalvar','relPrevia','logoGravar','logoVolta','trocarSenha','trocaMail1','trocaMail2','masterUnlock','masterIni','masterConf','masterRec1','masterRec2','reconf1','reconf2','salvarAssU','calAtualizar','calRem','calFer','audBuscar','audExportar','audBaixar'];
+function botaoDe(ev,n){let b=ev.target&&ev.target.closest?ev.target.closest('button'):null;if(!b&&ev.currentTarget&&ev.currentTarget.tagName==='BUTTON')b=ev.currentTarget;return b||document.querySelector('button[onclick^="'+n+'("]')}
+ACOES.forEach(n=>{const f=window[n];if(typeof f!=='function')return;
+ window[n]=function(){const ev=window.event;
+  if(!ev)return f.apply(this,arguments); // chamada interna do sistema (não é clique do usuário)
+  if(BUSY)return ev===BUSYEV?f.apply(this,arguments):void toast('Aguarde: a ação anterior ainda está sendo processada…');
+  BUSY=1;BUSYEV=ev;const b=botaoDe(ev,n);if(b){b.classList.add('ld');b.disabled=true}
+  let w;const fim=()=>{clearTimeout(w);BUSY=0;BUSYEV=null;if(b&&b.isConnected){b.classList.remove('ld');b.disabled=false}};
+  w=setTimeout(fim,90000); // trava de segurança: nunca deixa o botão preso se a rede travar
+  let r;try{r=f.apply(this,arguments)}catch(e){fim();throw e}
+  Promise.resolve(r).then(fim,fim);return r}});
 aplicarEsq();carregarTema();carregarVersao();
 if(S.token&&S.user)iniciar();
 </script></body></html>
