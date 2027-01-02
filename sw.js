@@ -1,8 +1,8 @@
 /* DiagOS – service worker. Rede primeiro (sempre a versão mais nova quando online); sem internet, usa a cópia guardada.
    A API do Apps Script (outro domínio) nunca passa por aqui: os dados continuam vindo do servidor/cache do app.
    Ao publicar uma versão nova do site não é preciso mexer neste arquivo; troque V só para forçar limpeza do cache. */
-const V = 'diagos-v1';
-const BASE = ['./', 'index.html', 'cliente.html', 'avisos.html', 'logo.jpg', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+const V = 'diagos-v1-icone2';
+const BASE = ['./', 'index.html', 'cliente.html', 'avisos.html', 'logo.jpg', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(BASE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== V).map(x => caches.delete(x)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
