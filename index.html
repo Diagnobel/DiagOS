@@ -81,6 +81,7 @@ html[data-t=dark] #um.open{box-shadow:0 6px 18px rgba(0,0,0,.6)}
 .dpg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.dph{text-align:center;font:800 11px Nunito;color:var(--gray);padding:2px 0}
 .dpd{border:1px solid var(--line);background:var(--bg);color:inherit;border-radius:8px;padding:8px 0;font:700 13px Nunito;cursor:pointer}.dpd:hover{background:var(--ice)}
 .dpd.out{opacity:.4}.dpd.we{background:color-mix(in srgb,var(--gray) 14%,var(--bg))}.dpd.fer{color:#B3261E;border-color:#B3261E}.dpd.hoje{outline:2px solid var(--g)}.dpd.sel{background:var(--g);color:#fff;border-color:var(--g)}
+.cml .pc{cursor:pointer;margin:0 0 8px;font-size:14px;padding:10px 12px}.cml .pc span{margin-top:2px}
 </style></head><body>
 
 <section id="login" class="card">
@@ -135,7 +136,7 @@ async function atualizar(quieto){
   if(!navigator.onLine)return;
   SYNC++;pill();
   try{await sincronizar();for(const e in SC)LS['dc_'+e]=JSON.stringify((await api('listar',{entidade:e})).linhas);
-      LS.dc_OS=JSON.stringify((await api('listar',{entidade:'OS',ano:S.ano})).linhas);try{const A=await api('anos');LS.dg_anos=JSON.stringify(A.anos);if(!A.anos.includes(S.ano))S.ano=A.atual}catch(_){}LS.dg_tec=JSON.stringify((await api('tecnicos')).linhas);LS.dc_Atendimentos=JSON.stringify((await api('listar',{entidade:'Atendimentos',ano:S.ano})).linhas);LS.dc_Avisos=JSON.stringify((await api('avisosListar')).linhas);LS.dc_Videos=JSON.stringify((await api('videosListar')).linhas);try{LS.dg_fer=JSON.stringify((await api('feriados')).mapa);if(ehGestao()){const P=await api('prevListar');LS.dc_Prev=JSON.stringify(P.linhas);LS.dg_ferx=P.extras||''}}catch(_){}
+      LS.dc_OS=JSON.stringify((await api('listar',{entidade:'OS',ano:S.ano})).linhas);try{const A=await api('anos');LS.dg_anos=JSON.stringify(A.anos);if(!A.anos.includes(S.ano))S.ano=A.atual}catch(_){}LS.dg_tec=JSON.stringify((await api('tecnicos')).linhas);LS.dc_Atendimentos=JSON.stringify((await api('listar',{entidade:'Atendimentos',ano:S.ano})).linhas);LS.dc_Avisos=JSON.stringify((await api('avisosListar')).linhas);LS.dc_Videos=JSON.stringify((await api('videosListar')).linhas);try{LS.dg_fer=JSON.stringify((await api('feriados')).mapa);{const P=await api('prevListar');LS.dc_Prev=JSON.stringify(P.linhas);LS.dg_ferx=P.extras||''}}catch(_){}
       // atualização automática (login, volta da internet, timer) nunca redesenha telas de preenchimento
       const ae=document.activeElement;if(!(quieto&&(['nova','agenda','cad','adm','cal','aud'].includes(S.aba)||(ae&&ae.closest&&ae.closest('#main')&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName))))&&!editando())render()}
   catch(e){if(/Sessão/.test(e.message))sair()}
@@ -152,7 +153,7 @@ async function sincronizar1(q){
   LS.dq=JSON.stringify(falhas); pill(); {const er=j.resultados.find(r=>!r.ok);toast(er?er.erro:'Sincronizado')}
 }
 async function refrescarEnt(ent){ // depois de salvar, recarrega só o que mudou (rápido); o restante vem em segundo plano
-  try{LS['dc_'+ent]=JSON.stringify((await api('listar',{entidade:ent})).linhas);if(ent==='Chamados'&&ehGestao()){const P=await api('prevListar');LS.dc_Prev=JSON.stringify(P.linhas)}}catch(_){}}
+  try{LS['dc_'+ent]=JSON.stringify((await api('listar',{entidade:ent})).linhas);if(ent==='Chamados'){const P=await api('prevListar');LS.dc_Prev=JSON.stringify(P.linhas)}}catch(_){}}
 async function gravar(ent,rec){
   const tmp='LOCAL-'+Date.now(),aba0=S.aba,t0=Date.now();
   try{ if(!navigator.onLine)throw 0; SYNC++;pill();
@@ -174,7 +175,7 @@ var SYNC=0,BUSY=0,BUSYEV=null; // SYNC: sincronizações em andamento (pisca "Si
 function pill(){const p=$('#pill'),n=fila().length,on=navigator.onLine,sy=on&&SYNC>0;p.className='pill'+(!on?' off':sy?' sync':'');p.textContent=(!on?'Offline':sy?'Sincronizando…':'Online')+(n?` · ${n} pendente(s)`:'')}
 
 function iniciar(){$('#login').classList.add('hide');$('#app').classList.remove('hide');{const c=PF()==='Técnico'?'tec':PF()==='Gerente'?'ger':PF()==='Administrador'?'root':'adm';$('#quem').textContent=String(S.user.Nome||'').trim().split(/\s+/)[0]+' ▾';$('#quem').className='who '+c;$('#um').className=c}
-  $('#nav').innerHTML=ABAS.filter(([k])=>!['aud','adm','cal'].includes(k)||ehGestao()).map(([k,n])=>`<button data-k="${k}" onclick="S.aba='${k}';S.users=null;S.edit=null;S.eos=null;S.uedit=null;S.aedit=null;S.vedit=null;S.open=null;S.mst=null;S.msp=null;render()">${n}</button>`).join('');pill();const rd=S.aba==='home'&&rascLer();if(rd)S.aba='nova';render();if(rd)toast('Sua OS em digitação foi restaurada');if(S.user.Trocar_Senha==='Sim')trocarSenhaUI(true);else atualizar(1)}
+  $('#nav').innerHTML=ABAS.filter(([k])=>!['aud','adm'].includes(k)||ehGestao()).map(([k,n])=>`<button data-k="${k}" onclick="S.aba='${k}';S.users=null;S.edit=null;S.eos=null;S.uedit=null;S.aedit=null;S.vedit=null;S.open=null;S.mst=null;S.msp=null;render()">${n}</button>`).join('');pill();const rd=S.aba==='home'&&rascLer();if(rd)S.aba='nova';render();if(rd)toast('Sua OS em digitação foi restaurada');if(S.user.Trocar_Senha==='Sim')trocarSenhaUI(true);else atualizar(1)}
 function render(){
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.k===S.aba));
   if(S.aba!=='cal'&&S.cal){S.cal.pend={};calFecha(1)}; // sair da tela sem atualizar descarta as mudanças
@@ -505,10 +506,17 @@ addEventListener('resize',()=>{if(S.aba==='cal'&&S.user&&S._mc!==mobileCal()){S.
 const DIAS=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'],MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 function calendario(){
  S._mc=mobileCal();
- if(S._mc)return `<h2>Calendário</h2><div class="card" style="border:3px solid #B3261E;background:#FADBD8;text-align:center;padding:30px 16px"><div style="font-size:44px">🖥️</div><b style="font-size:20px;color:#B3261E;display:block;margin-top:8px">Painel disponível somente na versão Desktop.</b></div>`;
  S.cal=S.cal||{modo:'mes',ref:isoL(new Date()),ftec:'',fcli:'',pend:{},open:null};
+ if(S._mc||!ehGestao())return calListaMob();
  return `<h2>Calendário de Preventivas</h2><div class="card" id="calbox">${calInner()}</div>`}
-const calRender=()=>{const b=$('#calbox');if(b)b.innerHTML=calInner()};
+// Celular/app (e Técnico em qualquer tela): só cards, dos próximos 3 meses + atrasados. Técnico vê apenas os seus; a Gestão vê todos.
+function calListaMob(){const C=S.cal,G=ehGestao(),me=S.user.ID_Usuario,hj=isoL(new Date()),d=new Date(),lim=isoL(new Date(d.getFullYear(),d.getMonth()+3,d.getDate())),np=Object.keys(C.pend).length;
+ const it=calItens().filter(x=>x.data&&x.data<=lim&&(G||x.tec===me)).sort((a,b)=>a.data<b.data?-1:a.data>b.data?1:0),tn=id=>(calTecs().find(t=>t.ID_Usuario===id)||{}).Nome||'';
+ return `<h2>Calendário de Preventivas</h2><div class="card cml" id="calbox"><p class="soon" style="margin:0 0 8px">${G?'Todas as preventivas':'Suas preventivas'} até <b>${dbr(lim)}</b> (3 meses), incluindo as atrasadas. Toque num card para abrir.</p>
+  ${G?`<div class="row" style="align-items:end;margin:0 0 8px"><div style="flex:1;min-width:150px"><label>Técnico</label><select onchange="S.cal.ftec=this.value;calRender()"><option value="">Todos</option><option value="_"${C.ftec==='_'?' selected':''}>Sem técnico</option>${calTecs().map(t=>`<option value="${t.ID_Usuario}"${C.ftec===t.ID_Usuario?' selected':''}>${esc(t.Nome)}</option>`).join('')}</select></div>${np?`<button class="btn calup" onclick="calAtualizar()">Obrigatório Atualizar!!! 🔄</button>`:''}</div>`:''}
+  <p class="soon" style="margin:0 0 8px;font-size:12px"><b style="color:#B3261E">■</b> atrasada · <b style="color:#D9A400">■</b> do mês · <b style="color:#0E9444">■</b> futura</p>
+  ${it.length?it.map(x=>{const cor=x.data<hj?'r':x.data.slice(0,7)===hj.slice(0,7)?'y':'g';return `<div class="pc ${cor}${x.mud?' mud':''}" onclick="calAbrir('${x.id}',this)"><b>${esc(x.cli)}${x.tec?' ✔':''}</b><span>${esc(String(x.eq).replace(/\s*·\s*$/,''))} · ${esc(x.per)}</span><span>📅 ${dbr(x.data)}${G&&x.tec?' · 👤 '+esc(tn(x.tec)):''}</span>${x.mud?'<span style="color:#B26A00;font-weight:800">alterado · falta atualizar</span>':''}</div>`}).join(''):'<p style="text-align:center;padding:20px 0">Nenhuma preventiva neste período.</p>'}</div>`}
+const calRender=()=>{const b=$('#calbox');if(!b)return;if(S._mc||!ehGestao()){render();return}b.innerHTML=calInner()};
 function calItens(){const C=S.cal;return cache('Prev').map(r=>{const p=C.pend[r.ID_Prev]||{};return{id:r.ID_Prev,cli:nomeC(r.ID_Cliente),idc:r.ID_Cliente,eq:nomeE(r.ID_Equipamento),per:r.Periodicidade,ult:r.Data_Ultima,
   data:p.d!==undefined?p.d:r.Data_Prevista,tec:p.t!==undefined?p.t:r.ID_Tecnico,mud:!!C.pend[r.ID_Prev]}}).filter(x=>(!C.ftec||(C.ftec==='_'?!x.tec:x.tec===C.ftec))&&(!C.fcli||x.idc===C.fcli))}
 function calCard(x,tecs){const C=S.cal,hj=isoL(new Date()),cor=x.data<hj?'r':x.data.slice(0,7)===hj.slice(0,7)?'y':'g',np=Object.keys(C.pend).length;
@@ -544,12 +552,12 @@ function calNav(d){const C=S.cal,R=new Date(C.ref+'T12:00');
  if(!d)C.ref=isoL(new Date());else if(C.modo==='mes')C.ref=isoL(new Date(R.getFullYear(),R.getMonth()+d,1));else C.ref=isoL(new Date(R.getFullYear(),R.getMonth(),R.getDate()+7*d));calRender()}
 // ---- Card da preventiva: ao clicar ele "cresce" (zoom in) numa janela central; clicar fora (ou Esc) faz o zoom out de volta ----
 const calTecs=()=>rc(JSON.parse(LS.dg_tec||'[]'),'ID_Usuario').filter(t=>t.Perfil!=='Administrador');
-function calZoomHtml(id){const x=calItens().find(y=>y.id===id);if(!x)return'<b>Preventiva não encontrada</b>';const np=Object.keys(S.cal.pend).length;
+function calZoomHtml(id){const x=calItens().find(y=>y.id===id);if(!x)return'<b>Preventiva não encontrada</b>';const np=Object.keys(S.cal.pend).length,G=ehGestao();
  return `<div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><div><b style="font-size:18px">${esc(x.cli)}</b><div class="soon" style="margin:2px 0 0">${esc(String(x.eq).replace(/\s*·\s*$/,''))} · ${esc(x.per)}</div></div><button class="btn sec" type="button" style="padding:4px 12px" onclick="calFecha()">✕</button></div>
   <div style="display:flex;gap:12px;flex-wrap:wrap;margin:12px 0"><div style="flex:1;min-width:130px"><span class="soon" style="font-size:12px">Última preventiva</span><br><b>${dbr(x.ult)||'—'}</b></div><div style="flex:1;min-width:130px"><span class="soon" style="font-size:12px">Prevista</span><br><b>${dbr(x.data)}</b>${x.mud&&S.cal.pend[id]&&S.cal.pend[id].d!==undefined?' <span style="color:#B26A00;font-weight:800;font-size:12px">alterada</span>':''}</div></div>
-  <label>Técnico</label><select onchange="calTec('${id}',this.value)"><option value="">— sem técnico —</option>${calTecs().map(t=>`<option value="${t.ID_Usuario}"${t.ID_Usuario===x.tec?' selected':''}>${esc(t.Nome)}</option>`).join('')}</select>
+  ${G?'':`<div style="margin:0 0 4px"><span class="soon" style="font-size:12px">Técnico</span><br><b>${esc((calTecs().find(t=>t.ID_Usuario===x.tec)||{}).Nome||S.user.Nome)}</b></div><p class="soon" style="margin:8px 0 0">Para mudar a data ou o técnico desta preventiva, fale com a gestão.</p><div class="row" style="margin:12px 0 0"><button class="btn sec" type="button" onclick="calFecha()">Fechar</button></div>`}${G?`<label>Técnico</label><select onchange="calTec('${id}',this.value)"><option value="">— sem técnico —</option>${calTecs().map(t=>`<option value="${t.ID_Usuario}"${t.ID_Usuario===x.tec?' selected':''}>${esc(t.Nome)}</option>`).join('')}</select>
   <div class="row" style="margin:12px 0 0"><button class="btn sec" type="button" onclick="calDP('${id}')">📅 Escolher outra data</button></div>
-  <div class="row" style="margin:10px 0 0;align-items:center;gap:12px"><button class="btn${np?' calup':''}" type="button" onclick="calAtualizar()">${np?'Obrigatório Atualizar!!! 🔄':'🔄 Atualizar'}</button><a style="cursor:pointer;color:#B3261E;font-weight:800" onclick="calRem('${id}')">Remover do calendário</a></div>`}
+  <div class="row" style="margin:10px 0 0;align-items:center;gap:12px"><button class="btn${np?' calup':''}" type="button" onclick="calAtualizar()">${np?'Obrigatório Atualizar!!! 🔄':'🔄 Atualizar'}</button><a style="cursor:pointer;color:#B3261E;font-weight:800" onclick="calRem('${id}')">Remover do calendário</a></div>`:''}`}
 function calAbrir(id,el){if(S.cal.open)return;S.cal.open=id;document.body.insertAdjacentHTML('beforeend',`<div class="calov" id="calov" onclick="if(event.target===this)calFecha()"><div class="calz" id="calz">${calZoomHtml(id)}</div></div>`);
  const z=$('#calz'),ov=$('#calov'),r=el&&el.getBoundingClientRect?el.getBoundingClientRect():null;S.cal.src=r;
  if(z.animate){ov.animate([{opacity:0},{opacity:1}],{duration:180,easing:'ease-out'});
